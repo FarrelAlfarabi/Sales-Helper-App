@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/env.dart';
 import 'core/supabase_client.dart' as core;
 import 'core/theme.dart';
 import 'core/theme_controller.dart';
@@ -118,8 +119,62 @@ class _AuthGateState extends State<AuthGate> with core.SafeSetState<AuthGate> {
       builder: (context, snapshot) {
         final session =
             snapshot.data?.session ?? core.supabase.auth.currentSession;
-        return session == null ? const LoginScreen() : const HomeScreen();
+        if (session != null) return const HomeScreen();
+        if (Env.autoLogin) return const _AutoLogin();
+        return const LoginScreen();
       },
     );
+  }
+}
+
+/// TEMPORARY (see Env.autoLogin): signs in with the build-time account and
+/// lets AuthGate swap to HomeScreen. If it fails, show the normal login
+/// screen with the reason instead of a dead end.
+class _AutoLogin extends StatefulWidget {
+  const _AutoLogin();
+
+  @override
+  State<_AutoLogin> createState() => _AutoLoginState();
+}
+
+class _AutoLoginState extends State<_AutoLogin> with core.SafeSetState<_AutoLogin> {
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    core.supabase.auth
+        .signInWithPassword(
+            email: Env.autoLoginEmail, password: Env.autoLoginPassword)
+        .then<void>((_) {}, onError: (Object e) {
+      setState(() => _error = core.friendlyError(e));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Gagal masuk otomatis.\n$_error',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const LoginScreen())),
+                  child: const Text('Masuk manual'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
