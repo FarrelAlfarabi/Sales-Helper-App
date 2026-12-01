@@ -120,7 +120,7 @@ class _AuthGateState extends State<AuthGate> with core.SafeSetState<AuthGate> {
         final session =
             snapshot.data?.session ?? core.supabase.auth.currentSession;
         if (session != null) return const HomeScreen();
-        if (Env.autoLogin) return const _AutoLogin();
+        if (Env.autoLogin || Env.demoMode) return const _AutoLogin();
         return const LoginScreen();
       },
     );
@@ -145,7 +145,10 @@ class _AutoLoginState extends State<_AutoLogin> with core.SafeSetState<_AutoLogi
     super.initState();
     core.supabase.auth
         .signInWithPassword(
-            email: Env.autoLoginEmail, password: Env.autoLoginPassword)
+            email: Env.autoLoginEmail.isEmpty && Env.demoMode
+                ? 'demo.admin@zonein.app'
+                : Env.autoLoginEmail,
+            password: Env.autoLoginPassword)
         .then<void>((_) {}, onError: (Object e) {
       setState(() => _error = core.friendlyError(e));
     });

@@ -20,4 +20,12 @@ class Env {
   static const autoLogin = bool.fromEnvironment('AUTO_LOGIN');
   static const autoLoginEmail = String.fromEnvironment('AUTO_LOGIN_EMAIL');
   static const autoLoginPassword = String.fromEnvironment('AUTO_LOGIN_PASSWORD');
+
+  /// DEMO: when true the app talks to an in-memory fake server (see
+  /// core/demo/) instead of Supabase, with sample data in Indonesian. No
+  /// network, no database, no real accounts. It signs in by itself as
+  /// demo.admin@zonein.app unless AUTO_LOGIN_EMAIL names another sample user
+  /// (tester@zonein.app is a sales rep). Build with --dart-define=DEMO_MODE=true.
+  /// Leave it unset to use the real Supabase backend.
+  static const demoMode = bool.fromEnvironment('DEMO_MODE');
 }

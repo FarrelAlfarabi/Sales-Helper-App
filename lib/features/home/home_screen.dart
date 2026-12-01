@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme_controller.dart';
 
 import '../../core/help.dart';
+import '../../core/env.dart';
 import '../../core/supabase_client.dart';
 import '../account/change_password_dialog.dart';
 import '../admin/store_assignment_screen.dart';
@@ -95,7 +96,8 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final email = supabase.auth.currentUser?.email ?? '';
-    final isAdminAccount = email.toLowerCase() == _kAdminEmail;
+    final isAdminAccount = email.toLowerCase() == _kAdminEmail ||
+        (Env.demoMode && _role == 'admin');
     // Label peran mengikuti peran sebenarnya, bukan email: admin lain
     // (bukan akun pemilik) dulu tampil sebagai "Manajer".
     final roleLabel = kRoleLabels[_role] ?? 'Sales';

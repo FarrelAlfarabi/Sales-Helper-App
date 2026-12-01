@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'demo/demo_http_client.dart';
 import 'env.dart';
 
 // Re-exported so any file that imports this one for `supabase`/`initSupabase`
@@ -11,6 +12,16 @@ export 'package:supabase_flutter/supabase_flutter.dart';
 export 'ui_utils.dart';
 
 Future<void> initSupabase() async {
+  if (Env.demoMode) {
+    // Server palsu di memori. Alamatnya sengaja alamat situs ini sendiri, supaya
+    // foto contoh (web/demo/foto.jpg) bisa dimuat dari alamat "tanda tangan".
+    await Supabase.initialize(
+      url: Uri.base.origin,
+      anonKey: 'demo',
+      httpClient: DemoHttpClient(),
+    );
+    return;
+  }
   await Supabase.initialize(
     url: Env.supabaseUrl,
     anonKey: Env.supabaseAnonKey,
