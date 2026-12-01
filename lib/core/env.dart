@@ -11,4 +11,13 @@
 class Env {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// TEMPORARY: when true the app signs in by itself and skips the login
+  /// screen. Build with --dart-define=AUTO_LOGIN=true plus the two values
+  /// below. Anyone with the URL gets into the app as that account, and the
+  /// values are readable in the built JS, so use a low-privilege rep account.
+  /// Leave AUTO_LOGIN unset (default false) to bring the login screen back.
+  static const autoLogin = bool.fromEnvironment('AUTO_LOGIN');
+  static const autoLoginEmail = String.fromEnvironment('AUTO_LOGIN_EMAIL');
+  static const autoLoginPassword = String.fromEnvironment('AUTO_LOGIN_PASSWORD');
 }
