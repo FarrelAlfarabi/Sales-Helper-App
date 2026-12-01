@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   supabase_flutter: ^2.17.2
+  http: any
   geolocator: ^14.0.3
   image_picker: ^1.2.3
   permission_handler: ^13.0.2
