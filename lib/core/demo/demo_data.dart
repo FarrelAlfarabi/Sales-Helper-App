@@ -16,11 +16,12 @@ class DemoData {
   static String dateOnly(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  // Deterministic ids: the browser keeps the demo session across reloads, so
+  // the user id must be the same on every page load or the profile is lost.
+  int _idSeq = 0;
   String uuid() {
-    final r = Random.secure();
-    String h(int n) =>
-        List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
-    return '${h(8)}-${h(4)}-4${h(3)}-${'89ab'[r.nextInt(4)]}${h(3)}-${h(12)}';
+    final n = (++_idSeq).toRadixString(16).padLeft(12, '0');
+    return '00000000-0000-4000-8000-$n';
   }
 
   List<Map<String, dynamic>> t(String name) =>
