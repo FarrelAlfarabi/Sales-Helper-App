@@ -11,7 +11,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { askClaude, json, MODEL, parseJson, type Usage } from "../_shared/claude.ts";
+import { askClaude, dailyLimit, json, MODEL, parseJson, requireActiveProfile, startOfTodayWib, type Usage } from "../_shared/claude.ts";
 import { withCors } from "../_shared/cors.ts";
 
 const SYSTEM = `You review one photo of a retail shelf (FMCG: food, drinks, household, personal care) for a field sales rep in Indonesia.
@@ -68,16 +68,32 @@ Deno.serve(withCors(async (req: Request) => {
   let body: { store_id?: string; photo_path?: string; store_visit_id?: string; focus_brands?: string };
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
   if (!body.store_id || !body.photo_path) return json({ error: "store_id and photo_path are required" }, 400);
-  if (!body.photo_path.startsWith(`${u.user.id}/`)) return json({ error: "Photo must be in your own folder" }, 403);
+  if (!body.photo_path.startsWith(`${u.user.id}/`) || body.photo_path.includes("..")) {
+    return json({ error: "Photo must be in your own folder" }, 403);
+  }
+
+  const prof = await requireActiveProfile(sb, u.user.id);
+  if (prof instanceof Response) return prof;
+
+  // Daily cap per person so one account (or a stolen login) cannot drain the API credit.
+  const limit = dailyLimit("SHELF_CHECK_DAILY_LIMIT", 40);
+  const { count } = await sb.from("shelf_checks").select("id", { count: "exact", head: true })
+    .eq("employee_id", u.user.id).gte("created_at", startOfTodayWib());
+  if ((count ?? 0) >= limit) {
+    return json({ error: `Batas Cek Rak hari ini sudah tercapai (${limit} foto). Coba lagi besok.` }, 429);
+  }
 
   try {
     const { data: file, error: de } = await sb.storage.from("osa-photos").download(body.photo_path);
     if (de || !file) return json({ error: `Could not read photo: ${de?.message ?? "not found"}` }, 400);
 
+    if (file.size > 5 * 1024 * 1024) return json({ error: "Foto terlalu besar (maks. 5 MB)." }, 400);
+    const mediaType = ["image/png", "image/webp"].includes(file.type) ? file.type : "image/jpeg";
+
     const { data: store } = await sb.from("stores").select("name").eq("id", body.store_id).single();
     const usage: Usage = { input_tokens: 0, output_tokens: 0, cost_usd: 0 };
     const reply = await askClaude([
-      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: toBase64(await file.arrayBuffer()) } },
+      { type: "image", source: { type: "base64", media_type: mediaType, data: toBase64(await file.arrayBuffer()) } },
       { type: "text", text: `Store: ${store?.name ?? "unknown"}. Focus brands: ${(body.focus_brands ?? "").trim().slice(0, 200) || "none given"}. Analyze this shelf photo.` },
     ], SYSTEM, 8000, usage);
     // Best effort: a failed usage log must not lose the result.

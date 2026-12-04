@@ -11,7 +11,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { askClaude, json, MODEL, parseJson, type Usage } from "../_shared/claude.ts";
+import { askClaude, dailyLimit, json, MODEL, parseJson, requireActiveProfile, startOfTodayWib, type Usage } from "../_shared/claude.ts";
 import { withCors } from "../_shared/cors.ts";
 
 const SYSTEM = `You are a sales analyst for an FMCG field-sales team in Indonesia. You get aggregated data for a period and the previous period.
@@ -44,8 +44,16 @@ Deno.serve(withCors(async (req: Request) => {
   });
   const { data: u, error: ue } = await sb.auth.getUser();
   if (ue || !u.user) return json({ error: "Invalid session" }, 401);
-  const { data: prof } = await sb.from("profiles").select("role").eq("id", u.user.id).single();
-  if (!prof || (prof.role !== "manager" && prof.role !== "admin")) return json({ error: "Managers only" }, 403);
+  const prof = await requireActiveProfile(sb, u.user.id);
+  if (prof instanceof Response) return prof;
+  if (prof.role !== "manager" && prof.role !== "admin") return json({ error: "Managers only" }, 403);
+
+  const limit = dailyLimit("INSIGHTS_DAILY_LIMIT", 10);
+  const { count } = await sb.from("ai_insights").select("id", { count: "exact", head: true })
+    .eq("created_by", u.user.id).gte("created_at", startOfTodayWib());
+  if ((count ?? 0) >= limit) {
+    return json({ error: `Batas Wawasan AI hari ini sudah tercapai (${limit} kali). Coba lagi besok.` }, 429);
+  }
 
   let days = 30;
   try { const b = await req.json(); if ([7, 30, 90].includes(b.days)) days = b.days; } catch { /* default */ }

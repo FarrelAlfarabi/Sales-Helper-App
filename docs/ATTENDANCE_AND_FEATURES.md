@@ -54,7 +54,7 @@ Gap you should know about (not fixed)
 
 ### Admin
 - Same as manager.
-- Tambah Karyawan: only the account farrel.abi.saleh@gmail.com sees it and the server also checks that email. Gilang and Maria are admins but do not see this menu.
+- Tambah Karyawan: every active admin sees it; the server checks role = admin. To limit it to named people, set the ADMIN_EMAILS Edge Function secret (comma-separated emails).
 - No change-password screen yet. No screen to disable or delete a user.
 
 ## 4. Known gaps
