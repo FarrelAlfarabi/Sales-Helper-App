@@ -193,11 +193,11 @@ class _TodayScreenState extends State<TodayScreen>
                       const SizedBox(height: 24),
                       Row(children: [
                         Expanded(
-                          child: Text('Toko hari ini',
+                          child: Text('Rencana kunjungan hari ini',
                               style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         ),
                         if (_stores.isNotEmpty)
-                          Text('$_visitedCount dari ${_stores.length} dikunjungi',
+                          Text('$_visitedCount dari ${_stores.length} selesai',
                               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                       ]),
                       if (_stores.isNotEmpty) ...[
@@ -393,7 +393,7 @@ class _StoreRow extends StatelessWidget {
                         style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                 ]),
               ),
-              Text(visited ? 'Selesai' : 'Kunjungi',
+              Text(visited ? 'Sudah dikunjungi' : 'Kunjungi',
                   style: t.labelLarge?.copyWith(
                       color: visited ? cs.onSurfaceVariant : cs.primary,
                       fontWeight: FontWeight.w600)),

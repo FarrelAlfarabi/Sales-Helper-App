@@ -19,6 +19,9 @@ class _RepRow {
   final String name;
   final List<Map<String, dynamic>> visits = [];
 
+  /// Rencana kunjungan (planned call): jumlah toko aktif yang ditugaskan.
+  int planned = 0;
+
   int get storesVisited => visits.map((v) => v['store_id']).toSet().length;
   int get storesRestock =>
       visits.where((v) => v['restock_requested'] == true).map((v) => v['store_id']).toSet().length;
@@ -60,6 +63,11 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
             .lt('visit_started_at', end.toUtc().toIso8601String())
             .order('visit_started_at')
             .limit(2000),
+        supabase
+            .from('store_assignments')
+            .select('employee_id')
+            .eq('is_active', true)
+            .limit(5000),
       ]);
       final byId = <String, _RepRow>{
         for (final p in List<Map<String, dynamic>>.from(res[0] as List))
@@ -70,6 +78,9 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
         // Akun non-salesman (mis. manajer) yang ikut berkunjung tetap ditampilkan.
         byId.putIfAbsent(id, () => _RepRow(id, 'Pengguna lain'));
         byId[id]!.visits.add(v);
+      }
+      for (final a in List<Map<String, dynamic>>.from(res[2] as List)) {
+        byId['${a['employee_id']}']?.planned++;
       }
       final rows = byId.values.toList()
         ..sort((a, b) {
@@ -114,6 +125,7 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
     final label = DateFormat('EEEE, d MMMM y', 'id').format(_day);
     final totalVisited = _rows.fold<int>(0, (a, r) => a + r.storesVisited);
     final totalRestock = _rows.fold<int>(0, (a, r) => a + r.storesRestock);
+    final totalPlanned = _rows.fold<int>(0, (a, r) => a + r.planned);
     final isToday = DateUtils.isSameDay(_day, DateTime.now());
 
     return Scaffold(
@@ -152,7 +164,9 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
               )
             else ...[
               Row(children: [
-                Expanded(child: _Tile('Toko dikunjungi', '$totalVisited')),
+                Expanded(child: _Tile('Rencana kunjungan', '$totalPlanned')),
+                const SizedBox(width: 12),
+                Expanded(child: _Tile('Kunjungan selesai', '$totalVisited')),
                 const SizedBox(width: 12),
                 Expanded(child: _Tile('Toko minta restock', '$totalRestock', warn: totalRestock > 0)),
               ]),
@@ -170,7 +184,7 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                       child: Row(children: [
                         Expanded(flex: 4, child: Text('Salesman', style: t.labelMedium)),
-                        Expanded(flex: 2, child: Text('Dikunjungi', style: t.labelMedium, textAlign: TextAlign.end)),
+                        Expanded(flex: 2, child: Text('Selesai / Rencana', style: t.labelMedium, textAlign: TextAlign.end)),
                         Expanded(flex: 2, child: Text('Restock', style: t.labelMedium, textAlign: TextAlign.end)),
                         const SizedBox(width: 24),
                       ]),
@@ -193,7 +207,10 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
                             ),
                             Expanded(
                               flex: 2,
-                              child: Text(r.visits.isEmpty ? '0 (belum ada)' : '${r.storesVisited} toko',
+                              child: Text(
+                                  r.planned > 0
+                                      ? '${r.storesVisited} / ${r.planned} toko'
+                                      : (r.visits.isEmpty ? '0 (belum ada)' : '${r.storesVisited} toko'),
                                   textAlign: TextAlign.end,
                                   style: t.bodyMedium?.copyWith(
                                       color: r.visits.isEmpty ? cs.onSurfaceVariant : null)),
@@ -218,7 +235,7 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
                   ]),
                 ),
               const SizedBox(height: 8),
-              Text('Dihitung per toko, jadi dua kunjungan ke toko yang sama dihitung satu.',
+              Text('Rencana = toko yang ditugaskan ke salesman. Selesai dihitung per toko, jadi dua kunjungan ke toko yang sama dihitung satu.',
                   style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ],
           ],

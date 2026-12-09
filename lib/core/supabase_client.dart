@@ -14,7 +14,7 @@ export 'ui_utils.dart';
 Future<void> initSupabase() async {
   if (Env.demoMode) {
     // Server palsu di memori. Alamatnya sengaja alamat situs ini sendiri, supaya
-    // foto contoh (web/demo/foto.jpg) bisa dimuat dari alamat "tanda tangan".
+    // foto contoh (web/demo/*.jpg) bisa dimuat dari alamat "tanda tangan".
     await Supabase.initialize(
       url: Uri.base.origin,
       anonKey: 'demo',
