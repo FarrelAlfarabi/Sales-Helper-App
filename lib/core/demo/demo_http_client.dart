@@ -533,19 +533,18 @@ class DemoHttpClient extends http.BaseClient {
   // --------------------------------------------------------------- storage
   Future<http.StreamedResponse> _storage(http.BaseRequest req, String sub,
       String method, List<int> bytes) async {
-    // Foto contoh disajikan dari web/demo/foto.jpg. Pakai ../ supaya alamat
+    // Foto contoh disajikan dari web/demo/*.jpg. Pakai ../ supaya alamat
     // akhirnya jatuh ke akar situs yang sama (supabaseUrl = alamat situs ini).
-    const photo = '/../../demo/foto.jpg';
     if (sub.startsWith('object/sign/')) {
       final rest = sub.substring('object/sign/'.length);
       if (method == 'POST' && !rest.contains('/')) {
         final body = jsonDecode(utf8.decode(bytes));
         final paths = (body['paths'] as List).map((e) => '$e').toList();
         return _json(200, [
-          for (final p in paths) {'error': null, 'path': p, 'signedURL': photo},
+          for (final p in paths) {'error': null, 'path': p, 'signedURL': demoPhotoUrl(p)},
         ]);
       }
-      return _json(200, {'signedURL': photo});
+      return _json(200, {'signedURL': demoPhotoUrl(rest)});
     }
     if (sub.startsWith('object/') && method != 'GET') {
       final rest = sub.substring('object/'.length);
@@ -562,7 +561,7 @@ class DemoHttpClient extends http.BaseClient {
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     switch (name) {
       case 'shelf-check':
-        final analysis = DemoData.cannedShelfAnalysis();
+        final analysis = DemoData.cannedShelfAnalysis('deo');
         final row = {
           'id': db.uuid(),
           'employee_id': me,
@@ -623,4 +622,19 @@ class DemoHttpClient extends http.BaseClient {
   http.StreamedResponse _empty(int status, [Map<String, String> headers = const {}]) =>
       http.StreamedResponse(const Stream.empty(), status,
           contentLength: 0, headers: headers);
+}
+
+/// Alamat foto contoh untuk sebuah path penyimpanan. Nama file data contoh
+/// (mis. `.../demo-rak-mie.jpg`) dipetakan ke web/demo/<nama>.jpg; path lain
+/// (foto yang baru diunggah di demo) memakai foto rak default.
+String demoPhotoUrl(String path) {
+  final name = path.split('/').last.split('?').first;
+  const known = {
+    'demo-rak-deo.jpg', 'demo-rak-mie.jpg', 'demo-rak-sampo.jpg', 'demo-rak-pesaing.jpg',
+    'demo-toko.jpg', 'demo-warung.jpg', 'demo-eksekusi.jpg',
+  };
+  final file = known.contains(name)
+      ? name
+      : (name.startsWith('demo-selfie') ? 'demo-selfie.jpg' : 'demo-rak-deo.jpg');
+  return '/../../demo/$file';
 }

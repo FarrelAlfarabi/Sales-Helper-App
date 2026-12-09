@@ -23,7 +23,7 @@ void main() {
         .select('stores(id, name, code)')
         .eq('employee_id', uid)
         .eq('is_active', true);
-    expect(a.length, 3);
+    expect(a.length, 4); // rencana kunjungan Dewi: 4 toko
     expect(a.first['stores']['name'], isNotNull);
   });
 
