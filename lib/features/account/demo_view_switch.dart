@@ -32,3 +32,12 @@ Future<void> demoSwitchView(BuildContext context) async {
     if (context.mounted) showToast(context, friendlyError(e));
   }
 }
+
+/// Halaman pembuka (mode demo): masuk langsung sebagai Admin atau Karyawan.
+/// Melempar error bila gagal, supaya halaman pembuka bisa menampilkannya.
+Future<void> demoSignInAs({required bool admin}) async {
+  if (!Env.demoMode) return; // pengaman ganda: build asli tidak pernah lewat sini
+  await supabase.auth.signInWithPassword(
+      email: admin ? _kDemoAdminEmail : _kDemoRepEmail,
+      password: Env.autoLoginPassword);
+}

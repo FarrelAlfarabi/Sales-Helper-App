@@ -8,6 +8,7 @@ import 'core/env.dart';
 import 'core/supabase_client.dart' as core;
 import 'core/theme.dart';
 import 'core/theme_controller.dart';
+import 'features/auth/landing_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
 
@@ -123,8 +124,11 @@ class _AuthGateState extends State<AuthGate> with core.SafeSetState<AuthGate> {
           // Kunci per pengguna: ganti akun (mis. tombol ganti tampilan demo) memuat ulang peran.
           return HomeScreen(key: ValueKey(session.user.id));
         }
-        if (Env.autoLogin || Env.demoMode) return const _AutoLogin();
-        return const LoginScreen();
+        // Build asli dengan AUTO_LOGIN (sementara) tetap masuk otomatis.
+        if (Env.autoLogin && !Env.demoMode) return const _AutoLogin();
+        // Selain itu: halaman pembuka pilih Admin / Salesman. Di build asli
+        // ini hanya membuka login biasa; di demo langsung masuk akun demo.
+        return const LandingScreen();
       },
     );
   }
