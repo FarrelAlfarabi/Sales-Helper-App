@@ -18,7 +18,11 @@ export async function askClaude(content: unknown[], system: string, maxTokens = 
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content }] }),
   });
-  if (!res.ok) throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    // Keep the provider's error body in the function logs, not in the reply to the app.
+    console.error("Claude API error", res.status, (await res.text()).slice(0, 500));
+    throw new Error(`Claude API ${res.status}`);
+  }
   const data = await res.json();
   if (usage) {
     usage.input_tokens = data.usage?.input_tokens ?? 0;
@@ -38,3 +42,28 @@ export function parseJson(text: string): Record<string, unknown> {
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/**
+ * Caller must have an active profile; returns its role, or a ready error
+ * Response. Deactivated staff keep a valid login until it expires, so the
+ * AI functions check this themselves before spending API credit.
+ */
+// deno-lint-ignore no-explicit-any
+export async function requireActiveProfile(sb: any, userId: string): Promise<{ role: string } | Response> {
+  const { data } = await sb.from("profiles").select("role, is_active").eq("id", userId).single();
+  if (!data || data.is_active !== true) return json({ error: "Akun tidak aktif." }, 403);
+  return { role: data.role as string };
+}
+
+/** Start of today in Indonesia (WIB, UTC+7), as an ISO string, for daily limits. */
+export function startOfTodayWib(): string {
+  const wib = new Date(Date.now() + 7 * 3600000);
+  wib.setUTCHours(0, 0, 0, 0);
+  return new Date(wib.getTime() - 7 * 3600000).toISOString();
+}
+
+/** Daily limit from an env var, with a default. */
+export function dailyLimit(name: string, fallback: number): number {
+  const n = Number(Deno.env.get(name));
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}

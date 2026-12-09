@@ -420,8 +420,7 @@ via SQL (verified by reading the row back).
     checked with the service-role client. Requested explicitly: gate this
     to one specific login, not just "any admin."
   - `ADMIN_EMAIL` is read from an environment secret with a hard-coded
-    fallback of `farrel.abi.saleh@gmail.com` (the email on file for this
-    account) -- **I don't have a tool that can set Supabase Edge Function
+    fallback of the owner's personal email -- **I don't have a tool that can set Supabase Edge Function
     secrets**, so right now the function is actually running on the
     hard-coded fallback, not a secret. To move it to a real secret and
     stop relying on the fallback: Supabase Dashboard -> Edge Functions ->
@@ -446,7 +445,7 @@ via SQL (verified by reading the row back).
   `FunctionException` shape against the actual installed `functions_client`
   2.7.1 source rather than assuming.
 - **`home_screen.dart`**: "Add Employee" tile shown only when
-  `currentUser.email == 'farrel.abi.saleh@gmail.com'` (case-insensitive),
+  the owner's email (case-insensitive),
   not merely `role == 'admin'` -- matches the explicit "use my email"
   request. Same caveat as every other tile: this is display logic only,
   the Edge Function's own checks are the real gate.
@@ -560,3 +559,17 @@ broad)
   here has been compiled, let alone visually reviewed. The design
   decisions above are reasoned from Material 3 conventions and the
   verified package APIs, not from having seen the screens render.
+
+### Security stage 2 (2026-12-04 review)
+
+- The hard-coded owner email was removed from `admin-create-user` and
+  `home_screen.dart` (it was readable in the public web build). The tile now
+  shows for any active admin; the function checks role = admin and active,
+  plus the optional `ADMIN_EMAILS` secret (comma-separated) to narrow it.
+- `supabase/migrations/20261204100000_security_stage2.sql`: sign-up role from
+  app metadata only, inactive managers lose access, only admins change roles,
+  leave requests start pending and cannot be self-approved, visit end time is
+  server-stamped, photo buckets limited to images up to 5 MB.
+- AI functions refuse deactivated accounts and have daily caps
+  (`SHELF_CHECK_DAILY_LIMIT`, default 40 per person; `INSIGHTS_DAILY_LIMIT`,
+  default 10 per manager).

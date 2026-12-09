@@ -68,6 +68,9 @@ String friendlyError(Object e) {
     if (msg.contains('ANTHROPIC_API_KEY') || msg.contains('Claude API')) {
       return 'Layanan AI belum siap. Hubungi admin.';
     }
+    // Batas harian dan pesan validasi dari fungsi kita sudah berbahasa Indonesia.
+    if ((e.status == 400 || e.status == 429) && msg.isNotEmpty) return msg;
+    if (msg == 'Akun tidak aktif.') return 'Akun ini dinonaktifkan. Hubungi admin.';
     if (e.status == 401 || e.status == 403) {
       return 'Kamu tidak punya izin untuk tindakan ini.';
     }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme_controller.dart';
 
 import '../../core/help.dart';
-import '../../core/env.dart';
 import '../../core/supabase_client.dart';
 import '../account/change_password_dialog.dart';
 import '../account/demo_view_switch.dart';
@@ -30,13 +29,10 @@ import '../shell/desktop_shell.dart';
 import '../today/today_screen.dart';
 import '../summary/summary_screen.dart';
 
-// Gates the "Tambah Karyawan" tile specifically to this one account, per an
-// explicit request that it be reachable only from this login -- not any
-// account that happens to have role='admin'. This is a UI convenience
-// only: the admin-create-user Edge Function independently re-checks this
-// exact email (plus role='admin') server-side, so hiding/showing this
-// tile is never itself the real access control.
-const _kAdminEmail = 'farrel.abi.saleh@gmail.com';
+// "Tambah Karyawan" is shown to active admins. This is display only: the
+// admin-create-user Edge Function re-checks role = admin (and, if the
+// ADMIN_EMAILS secret is set, the caller's email) on the server. No email is
+// hard-coded here: a constant in Dart ends up readable in the public web build.
 
 /// Home menu. Redesigned from a grid-of-icons into grouped rows (a more
 /// typical "settings/menu list" pattern) -- reads better once there are
@@ -67,9 +63,15 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
       final userId = supabase.auth.currentUser!.id;
       final row = await supabase
           .from('profiles')
-          .select('role, full_name')
+          .select('role, full_name, is_active')
           .eq('id', userId)
           .single();
+      if (row['is_active'] == false) {
+        // Akun nonaktif: datanya sudah dikunci di server, keluarkan juga dari aplikasi.
+        if (mounted) showToast(context, 'Akun ini dinonaktifkan. Hubungi admin.');
+        await supabase.auth.signOut();
+        return;
+      }
       setState(() {
         _isManagerOrAdmin = row['role'] == 'manager' || row['role'] == 'admin';
         _fullName = row['full_name'] as String?;
@@ -97,8 +99,7 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final email = supabase.auth.currentUser?.email ?? '';
-    final isAdminAccount = email.toLowerCase() == _kAdminEmail ||
-        (Env.demoMode && _role == 'admin');
+    final isAdminAccount = _role == 'admin';
     // Label peran mengikuti peran sebenarnya, bukan email: admin lain
     // (bukan akun pemilik) dulu tampil sebagai "Manajer".
     final roleLabel = kRoleLabels[_role] ?? 'Sales';
