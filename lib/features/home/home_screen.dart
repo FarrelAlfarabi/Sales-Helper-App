@@ -9,10 +9,8 @@ import '../account/demo_view_switch.dart';
 import '../admin/store_assignment_screen.dart';
 import '../admin/store_management_screen.dart';
 import '../admin/user_management_screen.dart';
-import '../attendance/clock_in_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../execution/campaign_management_screen.dart';
-import '../execution/execution_form_screen.dart';
 import '../execution/execution_gallery_screen.dart';
 import '../insights/insights_screen.dart';
 import '../leave/leave_review_screen.dart';
@@ -81,6 +79,18 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
   /// ada di dalam lembar). Di ponsel perlu AppBar supaya ada tombol kembali.
   void _pushBare(BuildContext context, Widget screen) {
     _push(context, Scaffold(appBar: AppBar(), body: screen));
+  }
+
+  /// Dari menu samping: tutup menu dulu, supaya saat kembali yang terlihat
+  /// adalah Dasbor, bukan menu yang masih terbuka.
+  void _fromMenu(BuildContext context, Widget screen) {
+    Navigator.of(context).pop();
+    _push(context, screen);
+  }
+
+  void _fromMenuBare(BuildContext context, Widget screen) {
+    Navigator.of(context).pop();
+    _pushBare(context, screen);
   }
 
   void _push(BuildContext context, Widget screen) {
@@ -183,50 +193,43 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
                   onTap: () => Navigator.of(context).pop()),
               _MenuRow(icon: Icons.event_available_outlined, label: 'Laporan absensi',
                   subtitle: 'jam masuk dan pulang semua karyawan, dengan selfie',
-                  onTap: () => _push(context, const AttendanceReportScreen())),
+                  onTap: () => _fromMenu(context, const AttendanceReportScreen())),
               _MenuRow(icon: Icons.fact_check_outlined, label: 'Ringkasan kunjungan harian',
                   subtitle: 'toko yang dikunjungi dan permintaan restok per sales',
-                  onTap: () => _push(context, const DailyVisitSummaryScreen())),
+                  onTap: () => _fromMenu(context, const DailyVisitSummaryScreen())),
               _MenuRow(icon: Icons.pin_drop_outlined, label: 'Laporan kunjungan',
                   subtitle: 'semua kunjungan toko, di dalam atau di luar zona',
-                  onTap: () => _push(context, const StoreVisitReportScreen())),
+                  onTap: () => _fromMenu(context, const StoreVisitReportScreen())),
               _SectionHeader('Orang dan toko'),
               _MenuRow(icon: Icons.fact_check_outlined, label: 'Persetujuan izin dan cuti',
                   subtitle: 'setujui atau tolak pengajuan karyawan',
-                  onTap: () => _push(context, const LeaveReviewScreen())),
+                  onTap: () => _fromMenu(context, const LeaveReviewScreen())),
               if (isAdminAccount)
                 _MenuRow(icon: Icons.group_outlined, label: 'Karyawan',
                     subtitle: 'daftar karyawan, tambah akun, atur ulang kata sandi',
-                    onTap: () => _push(context, const UserManagementScreen())),
+                    onTap: () => _fromMenu(context, const UserManagementScreen())),
               _MenuRow(icon: Icons.assignment_ind_outlined, label: 'Penugasan toko',
                   subtitle: 'sales mana memegang toko mana',
-                  onTap: () => _push(context, const StoreAssignmentScreen())),
+                  onTap: () => _fromMenu(context, const StoreAssignmentScreen())),
               _MenuRow(icon: Icons.store_mall_directory_outlined, label: 'Toko',
                   subtitle: 'tambah atau ubah toko, titik lokasi, dan radius zona',
-                  onTap: () => _push(context, const StoreManagementScreen())),
+                  onTap: () => _fromMenu(context, const StoreManagementScreen())),
               _MenuRow(icon: Icons.campaign_outlined, label: 'Kampanye',
                   subtitle: 'kampanye dan foto yang diminta',
-                  onTap: () => _push(context, const CampaignManagementScreen())),
+                  onTap: () => _fromMenu(context, const CampaignManagementScreen())),
               _SectionHeader('Data lapangan'),
               _MenuRow(icon: Icons.photo_library_outlined, label: 'Galeri foto',
                   subtitle: 'foto kampanye dari lapangan, dengan peringkat',
-                  onTap: () => _push(context, const ExecutionGalleryScreen())),
+                  onTap: () => _fromMenu(context, const ExecutionGalleryScreen())),
               _MenuRow(icon: Icons.photo_camera_outlined, label: 'Laporan cek rak',
                   subtitle: 'foto rak dan saran AI dari semua sales',
-                  onTap: () => _push(context, const ShelfCheckReportScreen())),
+                  onTap: () => _fromMenu(context, const ShelfCheckReportScreen())),
               _MenuRow(icon: Icons.bar_chart_outlined, label: 'Penjualan dan harga',
                   subtitle: 'unit terjual dan harga rak 30 hari terakhir',
-                  onTap: () => _pushBare(context, const SalesPriceScreen())),
+                  onTap: () => _fromMenuBare(context, const SalesPriceScreen())),
               _MenuRow(icon: Icons.auto_awesome_outlined, label: 'Wawasan AI',
                   subtitle: 'ringkasan dan saran dari data penjualan, harga, dan rak',
-                  onTap: () => _push(context, const InsightsScreen())),
-              _SectionHeader('Pekerjaanmu sendiri'),
-              _MenuRow(icon: Icons.fingerprint, label: 'Absensi',
-                  subtitle: 'absen masuk dan pulang dengan selfie dan lokasi',
-                  onTap: () => _push(context, const ClockInScreen())),
-              _MenuRow(icon: Icons.campaign_outlined, label: 'Foto kampanye',
-                  subtitle: 'foto poster dan materi promosi di toko',
-                  onTap: () => _push(context, const ExecutionFormScreen())),
+                  onTap: () => _fromMenu(context, const InsightsScreen())),
               const SizedBox(height: 16),
             ],
           ),

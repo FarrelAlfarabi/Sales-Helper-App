@@ -105,10 +105,7 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
         _Item('Penjualan dan harga', Icons.bar_chart_outlined, () => const SalesPriceScreen()),
         _Item('Wawasan AI', Icons.auto_awesome_outlined, () => const InsightsScreen()),
       ]),
-      _Group('Pekerjaanmu sendiri', [
-        _Item('Absensi', Icons.fingerprint, () => const ClockInScreen()),
-        _Item('Foto kampanye', Icons.campaign_outlined, () => const ExecutionFormScreen()),
-      ]),
+      // Admin dan manajer hanya memantau: tidak ada absensi atau tugas lapangan.
     ];
   }
 
