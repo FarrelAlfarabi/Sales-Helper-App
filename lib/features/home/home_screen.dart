@@ -5,6 +5,7 @@ import '../../core/help.dart';
 import '../../core/env.dart';
 import '../../core/supabase_client.dart';
 import '../account/change_password_dialog.dart';
+import '../account/demo_view_switch.dart';
 import '../admin/store_assignment_screen.dart';
 import '../admin/store_management_screen.dart';
 import '../admin/user_management_screen.dart';
@@ -133,10 +134,14 @@ class _HomeScreenState extends State<HomeScreen> with SafeSetState<HomeScreen> {
             icon: const Icon(Icons.account_circle_outlined),
             onSelected: (v) => v == 'password'
                 ? showChangePasswordDialog(context)
-                : confirmSignOut(context),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
-              PopupMenuItem(value: 'logout', child: Text('Keluar')),
+                : v == 'switch'
+                    ? demoSwitchView(context)
+                    : confirmSignOut(context),
+            itemBuilder: (_) => [
+              if (demoViewSwitchAvailable)
+                PopupMenuItem(value: 'switch', child: Text(demoViewSwitchLabel)),
+              const PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
+              const PopupMenuItem(value: 'logout', child: Text('Keluar')),
             ],
           ),
         ],

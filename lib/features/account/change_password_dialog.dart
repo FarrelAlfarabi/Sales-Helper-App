@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/supabase_client.dart';
+import 'demo_view_switch.dart';
 
 /// Ganti kata sandi akun yang sedang masuk. Karyawan menerima kata sandi awal
 /// dari admin, jadi harus ada cara menggantinya sendiri.
@@ -130,10 +131,14 @@ class AccountMenuButton extends StatelessWidget {
       icon: const Icon(Icons.account_circle_outlined),
       onSelected: (v) => v == 'password'
           ? showChangePasswordDialog(context)
-          : confirmSignOut(context),
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
-        PopupMenuItem(value: 'logout', child: Text('Keluar')),
+          : v == 'switch'
+              ? demoSwitchView(context)
+              : confirmSignOut(context),
+      itemBuilder: (_) => [
+        if (demoViewSwitchAvailable)
+          PopupMenuItem(value: 'switch', child: Text(demoViewSwitchLabel)),
+        const PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
+        const PopupMenuItem(value: 'logout', child: Text('Keluar')),
       ],
     );
   }
