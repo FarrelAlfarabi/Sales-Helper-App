@@ -14,10 +14,13 @@ import 'shelf_actions.dart';
 /// shelf front, so results are prompts to check, not stock counts.
 /// Needs migration 20261030100000 and the deployed function.
 class ShelfCheckScreen extends StatefulWidget {
-  const ShelfCheckScreen({super.key, this.initialStoreId});
+  const ShelfCheckScreen({super.key, this.initialStoreId, this.fromVisit = false});
 
   /// Toko yang sudah dipilih (dibuka dari alur kunjungan toko).
   final String? initialStoreId;
+
+  /// Dibuka dari kunjungan: toko sudah pasti, jadi pilihan toko disembunyikan.
+  final bool fromVisit;
 
   @override
   State<ShelfCheckScreen> createState() => _ShelfCheckScreenState();
@@ -122,7 +125,7 @@ class _ShelfCheckScreenState extends State<ShelfCheckScreen> with SafeSetState<S
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Cek Rak'),
+          title: const Text('Cek rak'),
           actions: const [HelpButton(HelpTopic.shelfCheck)],
         bottom: const HelpBar(HelpTopic.shelfCheck),
       ),
@@ -134,26 +137,32 @@ class _ShelfCheckScreenState extends State<ShelfCheckScreen> with SafeSetState<S
                 if (_stores.isEmpty)
                   const Text('Belum ada toko yang ditugaskan kepadamu.')
                 else ...[
-                  DropdownButtonFormField<String>(
-                    initialValue: _storeId,
-                    decoration: const InputDecoration(labelText: 'Toko'),
-                    items: [
-                      for (final s in _stores)
-                        DropdownMenuItem(
-                            value: s['id'] as String,
-                            child: Text('${s['name']} (${s['code']})')),
-                    ],
-                    onChanged: (v) => setState(() => _storeId = v),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _brands,
-                    decoration: const InputDecoration(
-                      labelText: 'Merek kamu (opsional)',
-                      helperText:
-                          'Pisahkan dengan koma. Membantu AI menghitung porsi rak dan pesaing.',
+                  if (widget.fromVisit && _stores.any((s) => s['id'] == _storeId))
+                    Text('${_stores.firstWhere((s) => s['id'] == _storeId)['name']}',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: _storeId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Toko'),
+                      items: [
+                        for (final s in _stores)
+                          DropdownMenuItem(
+                              value: s['id'] as String,
+                              child: Text('${s['name']}', overflow: TextOverflow.ellipsis)),
+                      ],
+                      onChanged: (v) => setState(() => _storeId = v),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _brands,
+                      decoration: const InputDecoration(
+                        labelText: 'Merek kamu (boleh dikosongkan)',
+                        helperText:
+                            'Pisahkan dengan koma. Membantu AI menghitung porsi rak dan pesaing.',
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     'Ambil satu foto lorong yang jelas dari depan, seluruh rak masuk bingkai agar label dan celah terlihat.',
@@ -286,17 +295,8 @@ class ShelfResultScreen extends StatelessWidget {
               const SizedBox(width: 8),
               stat('Porsi kamu', pct(shelf['our_share_pct'])),
               const SizedBox(width: 8),
-              stat('Facing terlihat', shelf['total_facings']?.toString()),
+              stat('Produk terlihat', shelf['total_facings']?.toString()),
             ]),
-          ],
-          if (check['id'] != null) ...[
-            _Heading(check['employee_id'] == supabase.auth.currentUser?.id
-                ? 'Yang kamu kerjakan di rak'
-                : 'Tindakan sales di rak'),
-            ShelfActionsCard(
-              shelfCheckId: check['id'] as String,
-              canEdit: check['employee_id'] == supabase.auth.currentUser?.id,
-            ),
           ],
           _Heading('Tindakan utama'),
           if (actions.isEmpty) const Text('Tidak ada tindakan disarankan.'),
@@ -334,6 +334,15 @@ class ShelfResultScreen extends StatelessWidget {
                     ]),
               ),
             ),
+          if (check['id'] != null) ...[
+            _Heading(check['employee_id'] == supabase.auth.currentUser?.id
+                ? 'Yang kamu kerjakan di rak'
+                : 'Tindakan sales di rak'),
+            ShelfActionsCard(
+              shelfCheckId: check['id'] as String,
+              canEdit: check['employee_id'] == supabase.auth.currentUser?.id,
+            ),
+          ],
           _Heading('Analisis'),
           if (analysis.isEmpty) const Text('Tidak ada analisis.'),
           for (final x in analysis)

@@ -18,14 +18,14 @@ class LeaveScreen extends StatefulWidget {
 
 class _LeaveScreenState extends State<LeaveScreen> with SafeSetState<LeaveScreen> {
   static const _statusId = {
-    'pending': 'menunggu',
+    'pending': 'menunggu persetujuan manajer',
     'approved': 'disetujui',
     'rejected': 'ditolak'
   };
   static const _typeLabels = {
     'sick': 'Sakit',
     'permit': 'Izin',
-    'off_day': 'Hari Libur',
+    'off_day': 'Libur',
     'leave': 'Cuti',
   };
 
@@ -87,14 +87,14 @@ class _LeaveScreenState extends State<LeaveScreen> with SafeSetState<LeaveScreen
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Cuti'),
+          title: const Text('Izin dan cuti'),
           actions: const [HelpButton(HelpTopic.leave)],
         bottom: const HelpBar(HelpTopic.leave),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openRequestForm,
         icon: const Icon(Icons.add),
-        label: const Text('Ajukan'),
+        label: const Text('Ajukan izin atau cuti'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -110,7 +110,9 @@ class _LeaveScreenState extends State<LeaveScreen> with SafeSetState<LeaveScreen
                   if (_requests.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 32),
-                      child: Center(child: Text('Belum ada pengajuan cuti.')),
+                      child: Center(
+                          child: Text('Belum ada pengajuan. Sakit, izin, atau cuti? Ketuk tombol hijau di bawah.',
+                              textAlign: TextAlign.center)),
                     ),
                   for (final r in _requests)
                     Card(
@@ -121,9 +123,10 @@ class _LeaveScreenState extends State<LeaveScreen> with SafeSetState<LeaveScreen
                         ),
                         subtitle: Text(
                           'Status: ${_statusId[r['status']] ?? r['status']}'
-                          '${r['reason'] != null ? '\n${r['reason']}' : ''}',
+                          '${r['reason'] != null ? '\n${r['reason']}' : ''}'
+                          '${r['review_note'] != null ? '\nCatatan manajer: ${r['review_note']}' : ''}',
                         ),
-                        isThreeLine: r['reason'] != null,
+                        isThreeLine: r['reason'] != null || r['review_note'] != null,
                         trailing: r['status'] == 'pending'
                             ? IconButton(
                                 tooltip: 'Batalkan pengajuan',
@@ -224,7 +227,7 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> with SafeS
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Pengajuan Cuti Baru',
+          const Text('Ajukan izin atau cuti',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
@@ -233,7 +236,7 @@ class _NewLeaveRequestSheetState extends State<_NewLeaveRequestSheet> with SafeS
             items: const [
               DropdownMenuItem(value: 'sick', child: Text('Sakit')),
               DropdownMenuItem(value: 'permit', child: Text('Izin')),
-              DropdownMenuItem(value: 'off_day', child: Text('Hari Libur')),
+              DropdownMenuItem(value: 'off_day', child: Text('Libur')),
               DropdownMenuItem(value: 'leave', child: Text('Cuti')),
             ],
             onChanged: (v) => setState(() => _type = v!),

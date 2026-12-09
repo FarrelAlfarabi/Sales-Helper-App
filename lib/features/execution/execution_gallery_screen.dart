@@ -209,7 +209,7 @@ class _ExecutionGalleryScreenState extends State<ExecutionGalleryScreen> with Sa
     final rows = _filtered;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Galeri Foto'), actions: [
+      appBar: AppBar(title: const Text('Galeri foto'), actions: [
         IconButton(tooltip: 'Muat ulang', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
       ]),
       body: _loading

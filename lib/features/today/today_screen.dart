@@ -139,8 +139,31 @@ class _TodayScreenState extends State<TodayScreen>
     _load();
   }
 
-  void _visit([String? storeId]) =>
-      _go(StoreVisitScreen(initialStoreId: storeId ?? _nextStore?['id'] as String?));
+  void _visit([String? storeId]) {
+    if (_phase == _Phase.notIn) {
+      showToast(context, 'Absen masuk dulu sebelum mengunjungi toko.');
+      return;
+    }
+    if (_phase == _Phase.out) {
+      showToast(context, 'Kamu sudah absen pulang hari ini. Kunjungan dilanjutkan besok.');
+      return;
+    }
+    _go(StoreVisitScreen(initialStoreId: storeId ?? _nextStore?['id'] as String?));
+  }
+
+  /// Absen pulang dari kartu kerja: ingatkan bila masih ada toko tersisa.
+  Future<void> _clockOut() async {
+    final left = _stores.length - _visitedCount;
+    if (left > 0) {
+      final ok = await confirmDialog(context,
+          title: 'Masih $left toko belum dikunjungi',
+          message: 'Toko yang belum dikunjungi akan terlihat oleh manajer. Tetap absen pulang sekarang?',
+          yes: 'Tetap absen pulang',
+          no: 'Lanjut kunjungan');
+      if (!ok) return;
+    }
+    _go(const ClockInScreen());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +211,7 @@ class _TodayScreenState extends State<TodayScreen>
                         visited: _visitedCount,
                         total: _stores.length,
                         onClock: () => _go(const ClockInScreen()),
+                        onClockOut: _clockOut,
                         onVisit: _visit,
                       ),
                       const SizedBox(height: 24),
@@ -221,6 +245,7 @@ class _TodayScreenState extends State<TodayScreen>
                         _StoreRow(
                           store: s,
                           visited: _visited(s),
+                          locked: _phase == _Phase.notIn || _phase == _Phase.out,
                           distance: distanceToStore(_pos, s),
                           onTap: () => _visit(s['id'] as String),
                         ),
@@ -228,10 +253,10 @@ class _TodayScreenState extends State<TodayScreen>
                       Text('Lainnya', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 8),
                       _QuickGrid(items: [
-                        _Quick(Icons.point_of_sale, 'Penjualan', () => _go(const SalesEntryScreen())),
-                        _Quick(Icons.sell_outlined, 'Harga', () => _go(const PricingScreen())),
-                        _Quick(Icons.beach_access_outlined, 'Cuti', () => _go(const LeaveScreen())),
-                        _Quick(Icons.badge_outlined, 'Riwayat absen',
+                        _Quick(Icons.point_of_sale, 'Catat penjualan', () => _go(const SalesEntryScreen())),
+                        _Quick(Icons.sell_outlined, 'Catat harga', () => _go(const PricingScreen())),
+                        _Quick(Icons.beach_access_outlined, 'Izin dan cuti', () => _go(const LeaveScreen())),
+                        _Quick(Icons.badge_outlined, 'Riwayat absensi',
                             () => _go(const AttendanceReportScreen(mine: true))),
                         _Quick(Icons.insights_outlined, 'Ringkasan bulan ini',
                             () => _go(const SummaryScreen())),
@@ -254,6 +279,7 @@ class _NextStepCard extends StatelessWidget {
     required this.visited,
     required this.total,
     required this.onClock,
+    required this.onClockOut,
     required this.onVisit,
   });
 
@@ -264,6 +290,7 @@ class _NextStepCard extends StatelessWidget {
   final int visited;
   final int total;
   final VoidCallback onClock;
+  final VoidCallback onClockOut;
   final VoidCallback onVisit;
 
   @override
@@ -276,7 +303,7 @@ class _NextStepCard extends StatelessWidget {
 
     late final IconData icon;
     late final String title;
-    late final String sub;
+    late String sub;
     String? action;
     VoidCallback? onAction;
 
@@ -284,7 +311,7 @@ class _NextStepCard extends StatelessWidget {
       case _Phase.notIn:
         icon = Icons.wb_sunny_outlined;
         title = 'Belum absen masuk';
-        sub = 'Mulai hari dengan absen masuk. Butuh selfie dan lokasi.';
+        sub = 'Ketuk Absen masuk di bawah, izinkan lokasi, lalu ambil selfie.';
         action = 'Absen masuk';
         onAction = onClock;
       case _Phase.working:
@@ -295,6 +322,7 @@ class _NextStepCard extends StatelessWidget {
           if (distance != null) '${fmtDistance(distance!)} dari sini',
           if (total > 0) '$visited dari $total toko selesai',
         ].join(' · ');
+        if (nextStore != null) sub += '\nSampai di toko? Ketuk Mulai kunjungan.';
         if (nextStore != null) {
           action = 'Mulai kunjungan';
           onAction = onVisit;
@@ -318,6 +346,8 @@ class _NextStepCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _DaySteps(phase: phase, visited: visited, total: total),
+        const SizedBox(height: 14),
         Row(children: [
           Icon(icon, color: cs.primary, size: 28),
           const SizedBox(width: 12),
@@ -340,7 +370,7 @@ class _NextStepCard extends StatelessWidget {
         ],
         if (phase == _Phase.working) ...[
           const SizedBox(height: 4),
-          TextButton(onPressed: onClock, child: const Text('Absen pulang')),
+          TextButton(onPressed: onClockOut, child: const Text('Selesai kerja? Absen pulang')),
         ],
       ]),
     );
@@ -351,12 +381,14 @@ class _StoreRow extends StatelessWidget {
   const _StoreRow({
     required this.store,
     required this.visited,
+    this.locked = false,
     required this.distance,
     required this.onTap,
   });
 
   final Map<String, dynamic> store;
   final bool visited;
+  final bool locked;
   final double? distance;
   final VoidCallback onTap;
 
@@ -395,7 +427,7 @@ class _StoreRow extends StatelessWidget {
               ),
               Text(visited ? 'Sudah dikunjungi' : 'Kunjungi',
                   style: t.labelLarge?.copyWith(
-                      color: visited ? cs.onSurfaceVariant : cs.primary,
+                      color: visited || locked ? cs.onSurfaceVariant : cs.primary,
                       fontWeight: FontWeight.w600)),
             ]),
           ),
@@ -448,5 +480,63 @@ class _QuickGrid extends StatelessWidget {
           ),
       ]);
     });
+  }
+}
+
+
+/// Tiga langkah hari kerja sales, supaya selalu jelas sedang di langkah mana.
+class _DaySteps extends StatelessWidget {
+  const _DaySteps({required this.phase, required this.visited, required this.total});
+
+  final _Phase phase;
+  final int visited;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final current = switch (phase) {
+      _Phase.notIn => 0,
+      _Phase.working => 1,
+      _Phase.allDone => 2,
+      _Phase.out => 3,
+    };
+    final labels = [
+      'Absen masuk',
+      total > 0 ? 'Kunjungi toko ($visited/$total)' : 'Kunjungi toko',
+      'Absen pulang',
+    ];
+    Widget dot(int i) {
+      final done = i < current;
+      final now = i == current;
+      return Expanded(
+        child: Column(children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: done || now ? cs.primary : cs.surface,
+            foregroundColor: done || now ? cs.onPrimary : cs.onSurfaceVariant,
+            child: done
+                ? const Icon(Icons.check, size: 16)
+                : Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(height: 4),
+          Text(labels[i],
+              textAlign: TextAlign.center,
+              style: t.labelSmall?.copyWith(
+                  fontWeight: now ? FontWeight.w700 : FontWeight.w400,
+                  color: now ? cs.onSurface : cs.onSurfaceVariant)),
+        ]),
+      );
+    }
+
+    return Semantics(
+      label: 'Langkah hari ini',
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        dot(0),
+        dot(1),
+        dot(2),
+      ]),
+    );
   }
 }

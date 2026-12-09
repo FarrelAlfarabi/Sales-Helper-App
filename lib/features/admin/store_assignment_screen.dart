@@ -101,7 +101,7 @@ class _StoreAssignmentScreenState extends State<StoreAssignmentScreen> with Safe
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Penugasan Toko'),
+        title: const Text('Penugasan toko'),
         actions: [
           const HelpButton(HelpTopic.assignments),
           IconButton(

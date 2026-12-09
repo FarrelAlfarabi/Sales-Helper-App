@@ -129,7 +129,7 @@ class _DailyVisitSummaryScreenState extends State<DailyVisitSummaryScreen> with 
     final isToday = DateUtils.isSameDay(_day, DateTime.now());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ringkasan Kunjungan Harian')),
+      appBar: AppBar(title: const Text('Ringkasan kunjungan harian')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

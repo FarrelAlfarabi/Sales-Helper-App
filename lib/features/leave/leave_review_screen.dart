@@ -47,14 +47,42 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> with SafeSetState
   }
 
   Future<void> _review(String id, String status) async {
-    final ok = await confirmDialog(context,
-        title: status == 'approved' ? 'Setujui pengajuan ini?' : 'Tolak pengajuan ini?',
-        message: 'Keputusan tidak bisa diubah dari aplikasi.',
-        yes: status == 'approved' ? 'Setujui' : 'Tolak');
-    if (!ok) return;
+    final approve = status == 'approved';
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(approve ? 'Setujui pengajuan ini?' : 'Tolak pengajuan ini?'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: note,
+              autofocus: !approve,
+              maxLength: 200,
+              onChanged: (_) => set(() {}),
+              decoration: InputDecoration(
+                labelText: approve ? 'Catatan untuk karyawan (boleh kosong)' : 'Alasan menolak (wajib)',
+                helperText: 'Karyawan akan melihat catatan ini.',
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text('Keputusan tidak bisa diubah dari aplikasi.'),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            FilledButton(
+              onPressed: !approve && note.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: Text(approve ? 'Setujui' : 'Tolak'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
     try {
       await supabase.from('leave_requests').update({
         'status': status,
+        if (note.text.trim().isNotEmpty) 'review_note': note.text.trim(),
         'reviewed_by': supabase.auth.currentUser!.id,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', id);
@@ -72,7 +100,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> with SafeSetState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Pengajuan Cuti'),
+          title: const Text('Persetujuan izin dan cuti'),
           actions: const [HelpButton(HelpTopic.leaveReview)],
         bottom: const HelpBar(HelpTopic.leaveReview),
       ),
@@ -91,35 +119,33 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> with SafeSetState
                     const Padding(
                       padding: EdgeInsets.only(top: 32),
                       child:
-                          Center(child: Text('Tidak ada pengajuan tertunda.')),
+                          Center(child: Text('Tidak ada pengajuan yang menunggu. Semua sudah ditinjau.')),
                     ),
                   for (final r in _pending)
                     Card(
-                      child: ListTile(
-                        title: Text(
-                          '${(r['profiles'] as Map?)?['full_name'] ?? 'Tidak diketahui'}, ${kLeaveTypeLabels[r['leave_type']] ?? r['leave_type']}',
-                        ),
-                        subtitle: Text(
-                          fmtDateRange(r['start_date'], r['end_date']) +
-                          '${r['reason'] != null ? '\n${r['reason']}' : ''}',
-                        ),
-                        isThreeLine: r['reason'] != null,
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            IconButton(
-                              tooltip: 'Setujui',
-                              icon: const Icon(Icons.check_circle,
-                                  color: Colors.green),
-                              onPressed: () =>
-                                  _review(r['id'] as String, 'approved'),
+                            Text(
+                              '${(r['profiles'] as Map?)?['full_name'] ?? 'Tidak diketahui'}, ${kLeaveTypeLabels[r['leave_type']] ?? r['leave_type']}',
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            IconButton(
-                              tooltip: 'Tolak',
-                              icon: const Icon(Icons.cancel, color: Colors.red),
-                              onPressed: () =>
-                                  _review(r['id'] as String, 'rejected'),
-                            ),
+                            Text(fmtDateRange(r['start_date'], r['end_date'])),
+                            if (r['reason'] != null) Text('Alasan: ${r['reason']}'),
+                            const SizedBox(height: 8),
+                            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                              OutlinedButton(
+                                onPressed: () => _review(r['id'] as String, 'rejected'),
+                                child: const Text('Tolak'),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                onPressed: () => _review(r['id'] as String, 'approved'),
+                                child: const Text('Setujui'),
+                              ),
+                            ]),
                           ],
                         ),
                       ),

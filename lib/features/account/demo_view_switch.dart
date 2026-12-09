@@ -20,7 +20,7 @@ bool get _isRepNow =>
 
 /// Teks tombol: menunjukkan tampilan tujuan.
 String get demoViewSwitchLabel =>
-    _isRepNow ? 'Tampilan Admin' : 'Tampilan Karyawan';
+    _isRepNow ? 'Tampilan Admin' : 'Tampilan Sales';
 
 Future<void> demoSwitchView(BuildContext context) async {
   if (!Env.demoMode) return; // pengaman ganda

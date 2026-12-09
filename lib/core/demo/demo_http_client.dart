@@ -606,6 +606,27 @@ class DemoHttpClient extends http.BaseClient {
         }
         final u = db.addUser(email, '${body['full_name']}', '${body['role'] ?? 'field_rep'}');
         return _json(200, {'user': {'id': u['id'], 'email': email}});
+      case 'admin-manage-user':
+        final id = '${body['user_id']}';
+        if (id == me && body['action'] != 'reset_password') {
+          return _json(400, {'error': 'Tidak bisa mengubah peran atau status akun sendiri.'});
+        }
+        final p = db.t('profiles').where((r) => r['id'] == id).firstOrNull;
+        if (p == null) return _json(404, {'error': 'Karyawan tidak ditemukan.'});
+        switch (body['action']) {
+          case 'set_role':
+            p['role'] = body['role'];
+            for (final u in db.users) {
+              if (u['id'] == id) u['role'] = body['role'];
+            }
+          case 'set_active':
+            p['is_active'] = body['active'] == true;
+          case 'reset_password':
+            if ('${body['password'] ?? ''}'.length < 8) {
+              return _json(400, {'error': 'Kata sandi minimal 8 karakter.'});
+            }
+        }
+        return _json(200, {'ok': true});
     }
     return _json(404, {'error': 'Fungsi tidak ada: $name'});
   }

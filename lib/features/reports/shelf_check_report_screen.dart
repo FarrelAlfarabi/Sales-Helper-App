@@ -53,7 +53,7 @@ class _ShelfCheckReportScreenState extends State<ShelfCheckReportScreen> with Sa
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan Cek Rak')),
+      appBar: AppBar(title: const Text('Laporan cek rak')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

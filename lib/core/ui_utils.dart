@@ -147,7 +147,7 @@ Future<bool> confirmDialog(
 const kLeaveTypeLabels = {
   'sick': 'Sakit',
   'permit': 'Izin',
-  'off_day': 'Hari Libur',
+  'off_day': 'Libur',
   'leave': 'Cuti',
 };
 
@@ -156,3 +156,10 @@ const kRoleLabels = {
   'manager': 'Manajer',
   'admin': 'Admin',
 };
+
+/// Rupiah tanpa desimal, mis. "Rp 35.900".
+String fmtRupiah(dynamic v) {
+  final n = v is num ? v : num.tryParse('$v');
+  if (n == null) return '-';
+  return NumberFormat.currency(locale: 'id', symbol: 'Rp ', decimalDigits: 0).format(n);
+}

@@ -126,9 +126,10 @@ class _AuthGateState extends State<AuthGate> with core.SafeSetState<AuthGate> {
         }
         // Build asli dengan AUTO_LOGIN (sementara) tetap masuk otomatis.
         if (Env.autoLogin && !Env.demoMode) return const _AutoLogin();
-        // Selain itu: halaman pembuka pilih Admin / Salesman. Di build asli
-        // ini hanya membuka login biasa; di demo langsung masuk akun demo.
-        return const LandingScreen();
+        // Demo: halaman pembuka pilih Admin / Sales (langsung masuk akun demo).
+        // Build asli: langsung ke satu layar login, karena peran datang dari
+        // akun, bukan dari pilihan di halaman pembuka.
+        return Env.demoMode ? const LandingScreen() : const LoginScreen();
       },
     );
   }

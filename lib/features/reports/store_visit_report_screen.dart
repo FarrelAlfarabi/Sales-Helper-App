@@ -60,7 +60,7 @@ class _StoreVisitReportScreenState extends State<StoreVisitReportScreen> with Sa
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Laporan Kunjungan Toko'),
+          title: const Text('Laporan kunjungan'),
           actions: const [HelpButton(HelpTopic.visitReport)],
         bottom: const HelpBar(HelpTopic.visitReport),
       ),
@@ -131,7 +131,7 @@ class VisitDetailScreen extends StatelessWidget {
             (store['longitude'] as num).toDouble())
         : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Zonasi Toko')),
+      appBar: AppBar(title: const Text('Zona toko')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

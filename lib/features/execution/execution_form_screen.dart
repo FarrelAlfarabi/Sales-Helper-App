@@ -187,7 +187,7 @@ class _ExecutionFormScreenState extends State<ExecutionFormScreen> with SafeSetS
     final t = Theme.of(context).textTheme;
     final slots = _slots;
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan Eksekusi Kampanye'), actions: [
+      appBar: AppBar(title: const Text('Foto kampanye'), actions: [
         IconButton(tooltip: 'Muat ulang', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
       ]),
       body: _loading
@@ -249,7 +249,7 @@ class _ExecutionFormScreenState extends State<ExecutionFormScreen> with SafeSetS
                       initialSelection: _storeId,
                       dropdownMenuEntries: [
                         for (final s in _stores)
-                          DropdownMenuEntry(value: s['id'] as String, label: '${s['name']} (${s['code']})'),
+                          DropdownMenuEntry(value: s['id'] as String, label: '${s['name']}'),
                       ],
                       onSelected: (v) => setState(() => _storeId = v),
                     ),
