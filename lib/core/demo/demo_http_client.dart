@@ -561,7 +561,7 @@ class DemoHttpClient extends http.BaseClient {
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     switch (name) {
       case 'shelf-check':
-        final analysis = DemoData.cannedShelfAnalysis('deo');
+        final analysis = DemoData.cannedShelfAnalysis('anlene');
         final row = {
           'id': db.uuid(),
           'employee_id': me,
@@ -586,8 +586,8 @@ class DemoHttpClient extends http.BaseClient {
           }
         }
         final ranked = byProduct.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-        final top = ranked.isEmpty ? 'Rexona Men Deodorant Roll On 45ml' : ranked.first.key;
-        final second = ranked.length > 1 ? ranked[1].key : 'Indomie Cabe Ijo';
+        final top = ranked.isEmpty ? 'Anlene Gold Vanila 600g' : ranked.first.key;
+        final second = ranked.length > 1 ? ranked[1].key : 'Anlene Actifit Cokelat 600g';
         final row = {
           'id': db.uuid(),
           'created_by': me,
@@ -625,16 +625,16 @@ class DemoHttpClient extends http.BaseClient {
 }
 
 /// Alamat foto contoh untuk sebuah path penyimpanan. Nama file data contoh
-/// (mis. `.../demo-rak-mie.jpg`) dipetakan ke web/demo/<nama>.jpg; path lain
+/// (mis. `.../demo-rak-anlene.jpg`) dipetakan ke web/demo/<nama>.jpg; path lain
 /// (foto yang baru diunggah di demo) memakai foto rak default.
 String demoPhotoUrl(String path) {
   final name = path.split('/').last.split('?').first;
   const known = {
-    'demo-rak-deo.jpg', 'demo-rak-mie.jpg', 'demo-rak-sampo.jpg', 'demo-rak-pesaing.jpg',
+    'demo-rak-anlene.jpg', 'demo-rak-kosong.jpg', 'demo-rak-sachet.jpg', 'demo-rak-pesaing.jpg',
     'demo-toko.jpg', 'demo-warung.jpg', 'demo-eksekusi.jpg',
   };
   final file = known.contains(name)
       ? name
-      : (name.startsWith('demo-selfie') ? 'demo-selfie.jpg' : 'demo-rak-deo.jpg');
+      : (name.startsWith('demo-selfie') ? 'demo-selfie.jpg' : 'demo-rak-anlene.jpg');
   return '/../../demo/$file';
 }
