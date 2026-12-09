@@ -19,6 +19,11 @@ Future<void> initSupabase() async {
       url: Uri.base.origin,
       anonKey: 'demo',
       httpClient: DemoHttpClient(),
+      // Server palsu hilang saat halaman dimuat ulang, jadi login lama tidak
+      // boleh diingat: selalu mulai dari halaman pilih Admin / Salesman.
+      authOptions: const FlutterAuthClientOptions(
+        localStorage: EmptyLocalStorage(),
+      ),
     );
     return;
   }
