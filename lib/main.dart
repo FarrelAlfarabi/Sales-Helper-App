@@ -119,7 +119,10 @@ class _AuthGateState extends State<AuthGate> with core.SafeSetState<AuthGate> {
       builder: (context, snapshot) {
         final session =
             snapshot.data?.session ?? core.supabase.auth.currentSession;
-        if (session != null) return const HomeScreen();
+        if (session != null) {
+          // Kunci per pengguna: ganti akun (mis. tombol ganti tampilan demo) memuat ulang peran.
+          return HomeScreen(key: ValueKey(session.user.id));
+        }
         if (Env.autoLogin || Env.demoMode) return const _AutoLogin();
         return const LoginScreen();
       },

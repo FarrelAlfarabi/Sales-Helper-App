@@ -5,6 +5,7 @@ import '../../core/theme_controller.dart';
 import '../../core/help.dart';
 import '../../core/supabase_client.dart';
 import '../account/change_password_dialog.dart';
+import '../account/demo_view_switch.dart';
 import '../admin/store_assignment_screen.dart';
 import '../admin/store_management_screen.dart';
 import '../admin/user_management_screen.dart';
@@ -181,6 +182,8 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
                   ),
                 ),
               ),
+              if (demoViewSwitchAvailable)
+                _NavTile(label: demoViewSwitchLabel, icon: Icons.swap_horiz, selected: false, onTap: () => demoSwitchView(context)),
               _NavTile(label: 'Panduan', icon: Icons.help_outline, selected: false, onTap: () => showHelpSheet(context, HelpTopic.guide)),
               _NavTile(label: 'Ganti kata sandi', icon: Icons.lock_outline, selected: false, onTap: () => showChangePasswordDialog(context)),
               _NavTile(label: 'Keluar', icon: Icons.logout, selected: false, onTap: () => confirmSignOut(context)),
