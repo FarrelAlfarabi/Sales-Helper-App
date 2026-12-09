@@ -11,7 +11,14 @@ import '../../core/supabase_client.dart';
 /// dashboard or Admin API), not self-signup -- there is deliberately no
 /// "create account" link here. See PROJECT_NOTES.md.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.roleLabel, this.onBack});
+
+  /// Teks pilihan dari halaman pembuka (mis. 'Admin'). Hanya tampilan:
+  /// peran sebenarnya selalu datang dari akun, bukan dari pilihan ini.
+  final String? roleLabel;
+
+  /// Kembali ke halaman pembuka. Null = tanpa tombol kembali.
+  final VoidCallback? onBack;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -62,6 +69,13 @@ class _LoginScreenState extends State<LoginScreen> with SafeSetState<LoginScreen
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: widget.onBack == null
+            ? null
+            : IconButton(
+                tooltip: 'Kembali',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: widget.onBack,
+              ),
         actions: const [ThemeButton()],
       ),
       body: SafeArea(
@@ -86,8 +100,10 @@ class _LoginScreenState extends State<LoginScreen> with SafeSetState<LoginScreen
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    "Mulai aktivitasmu hari ini",
+                  Text(
+                    widget.roleLabel == null
+                        ? 'Mulai aktivitasmu hari ini'
+                        : 'Masuk sebagai ${widget.roleLabel}',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),
@@ -141,6 +157,15 @@ class _LoginScreenState extends State<LoginScreen> with SafeSetState<LoginScreen
                         : const Text('Masuk'),
                   ),
                   const SizedBox(height: 12),
+                  if (widget.roleLabel != null) ...[
+                    Text(
+                      'Akses mengikuti akun Anda, bukan pilihan di halaman sebelumnya.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Text(
                     'Lupa kata sandi? Hubungi admin untuk mengatur ulang.',
                     textAlign: TextAlign.center,
