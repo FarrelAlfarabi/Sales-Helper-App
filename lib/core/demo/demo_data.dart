@@ -23,12 +23,24 @@ class DemoData {
     return '${h(8)}-${h(4)}-4${h(3)}-${'89ab'[r.nextInt(4)]}${h(3)}-${h(12)}';
   }
 
+  static String _stableId(String email) {
+    var h = 0x811c9dc5, h2 = 0x01000193;
+    for (final c in email.toLowerCase().codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+      h2 = ((h2 ^ c) * 0x0100019d + 7) & 0xffffffff;
+    }
+    String hex(int v, int n) => v.toRadixString(16).padLeft(n, '0').substring(0, n);
+    return '${hex(h, 8)}-0000-4000-8000-${hex(h2, 8)}${hex(h >> 16, 4)}';
+  }
+
   List<Map<String, dynamic>> t(String name) =>
       tables.putIfAbsent(name, () => []);
 
   Map<String, dynamic> addUser(String email, String name, String role,
       {String? phone}) {
-    final id = uuid();
+    // Id tetap per email: sesi yang tersimpan di browser masih cocok setelah
+    // halaman dimuat ulang (data demo dibuat ulang setiap kali dimuat).
+    final id = _stableId(email);
     final u = {'id': id, 'email': email, 'full_name': name, 'role': role};
     users.add(u);
     t('profiles').add({
@@ -126,19 +138,17 @@ class DemoData {
     });
 
     // Produk
+    // Hanya produk Anlene (susu tulang dewasa). Pesaing dicatat lewat laporan
+    // harga dan Cek Rak, bukan sebagai produk sendiri.
     const productNames = [
-      ['Rexona Men Deodorant Roll On 45ml', 'Rexona'],
-      ['Rexona Women Spray 150ml', 'Rexona'],
-      ['Dove Deo Original 50ml', 'Dove'],
-      ['Dove Shampoo Daily Shine 170ml', 'Dove'],
-      ['Indomie Mi Goreng', 'Indomie'],
-      ['Indomie Cabe Ijo', 'Indomie'],
-      ['Sunlight Jeruk Nipis 755ml', 'Sunlight'],
-      ['Pepsodent Pencegah Gigi Berlubang 190g', 'Pepsodent'],
-      ['Lifebuoy Sabun Cair 450ml', 'Lifebuoy'],
-      ['Sariwangi Teh Celup 25s', 'Sariwangi'],
-      ['Bango Kecap Manis 275ml', 'Bango'],
-      ['Royco Kaldu Ayam 100g', 'Royco'],
+      ['Anlene Gold Vanila 600g', 'Anlene'],
+      ['Anlene Gold Cokelat 600g', 'Anlene'],
+      ['Anlene Gold Vanila 250g', 'Anlene'],
+      ['Anlene Actifit Cokelat 600g', 'Anlene'],
+      ['Anlene Actifit Vanila 250g', 'Anlene'],
+      ['Anlene Actifit Sachet Cokelat 24g', 'Anlene'],
+      ['Anlene Gold Sachet Vanila 24g', 'Anlene'],
+      ['Anlene Concentrate Siap Minum 200ml', 'Anlene'],
     ];
     for (final p in productNames) {
       t('products').add({
@@ -152,10 +162,9 @@ class DemoData {
 
     // Kampanye
     const campaigns = [
-      ['Rexona', ['Poster di depan toko', 'Poster dekat produk', 'QR di kasir']],
-      ['Dove Deo', ['Display ujung rak', 'Wobbler di rak']],
-      ['Indomie Cabe Ijo', ['Standing banner', 'Display di kasir', 'Rak promo']],
-      ['Internal Campaign', ['Foto rak utama']],
+      ['Anlene Gold Tulang Kuat', ['Poster di depan toko', 'Display di kasir', 'Wobbler di rak']],
+      ['Anlene Actifit Sachet Warung', ['Renteng sachet di depan', 'Rak utama']],
+      ['Anlene Planogram Rak Susu Dewasa', ['Foto rak utama']],
     ];
     final camps = <Map<String, dynamic>>[];
     for (final c in campaigns) {
@@ -235,7 +244,7 @@ class DemoData {
             'id': uuid(),
             'store_visit_id': visit['id'],
             'placement_type': 'main_shelf',
-            'photo_url': '${rep['id']}/${_shelfPhotos[si % _shelfPhotos.length]}',
+            'photo_url': '${rep['id']}/${isWarung ? 'demo-rak-sachet.jpg' : _shelfPhotos[si % _shelfPhotos.length]}',
             'notes': null,
             'created_at': isoUtc(started),
           });
@@ -251,7 +260,7 @@ class DemoData {
             'employee_id': rep['id'],
             'store_id': sName,
             'product_name': p[0],
-            'units_sold': 6 + _rnd.nextInt(40),
+            'units_sold': 3 + _rnd.nextInt(18),
             'sale_date': dateOnly(wib.subtract(Duration(days: day))),
             'created_at': isoUtc(at(day, 15, 20 + k)),
           });
@@ -277,7 +286,7 @@ class DemoData {
             'employee_id': rep['id'],
             'store_id': sName,
             'product_name': p[0],
-            'price_idr': (12 + _rnd.nextInt(30)) * 1000 - 100,
+            'price_idr': (_basePrice[p[0]] ?? 50000) + (_rnd.nextInt(5) - 2) * 1500,
             'is_promo': _rnd.nextInt(4) == 0,
             'notes': null,
             'created_at': isoUtc(at(day, 14, 10)),
@@ -288,11 +297,14 @@ class DemoData {
 
     // Cek Rak (hasil analisis foto). Tiap foto punya analisis yang cocok
     // dengan isi fotonya (web/demo/demo-rak-*.jpg).
-    const shelfVariants = ['deo', 'mie', 'pesaing', 'sampo', 'mie', 'deo'];
+    const shelfVariants = ['anlene', 'kosong', 'pesaing', 'sachet', 'anlene', 'kosong'];
     for (var i = 0; i < shelfVariants.length; i++) {
       final v = shelfVariants[i];
-      final rep = reps[i % reps.length];
-      final store = stores[assignTo[rep]![i % assignTo[rep]!.length]];
+      // Foto renteng sachet diambil di warung (Toko Sumber Rejeki, toko Dewi).
+      final rep = v == 'sachet' ? reps[0] : reps[i % reps.length];
+      final store = v == 'sachet'
+          ? stores[12]
+          : stores[assignTo[rep]![i % assignTo[rep]!.length]];
       final analysis = cannedShelfAnalysis(v);
       final check = {
         'id': uuid(),
@@ -313,8 +325,8 @@ class DemoData {
           'employee_id': rep['id'],
           'actions': ['filled_gap', 'rearranged'],
           'note': i == 1
-              ? 'Cabe Ijo sudah diisi ulang dari gudang belakang, label harga dipasang.'
-              : 'Sudah minta 1 baris setinggi mata ke kepala toko, menunggu jawaban.',
+              ? 'Anlene Actifit diisi ulang dari gudang belakang, 8 kotak. Label harga dipasang.'
+              : 'Renteng Anlene dipindah ke depan, sejajar dengan Entrasol.',
           'created_at': isoUtc(at(i, 12, 0)),
           'updated_at': isoUtc(at(i, 12, 0)),
         });
@@ -394,7 +406,7 @@ class DemoData {
       'id': uuid(),
       'created_by': admin['id'],
       'period_days': 7,
-      'insight': cannedInsight(7, 'Rexona Men Deodorant Roll On 45ml', 'Indomie Cabe Ijo'),
+      'insight': cannedInsight(7, 'Anlene Gold Vanila 600g', 'Anlene Actifit Cokelat 600g'),
       'data_summary': {},
       'model': 'demo',
       'created_at': isoUtc(at(1, 17, 0)),
@@ -413,233 +425,201 @@ class DemoData {
     }
   }
 
-  static const _shelfPhotos = ['demo-rak-deo.jpg', 'demo-rak-mie.jpg', 'demo-rak-sampo.jpg'];
+  /// Harga rak contoh (perkiraan, hanya untuk demo).
+  static const _basePrice = {
+    'Anlene Gold Vanila 600g': 128500,
+    'Anlene Gold Cokelat 600g': 128500,
+    'Anlene Gold Vanila 250g': 59900,
+    'Anlene Actifit Cokelat 600g': 104900,
+    'Anlene Actifit Vanila 250g': 47500,
+    'Anlene Actifit Sachet Cokelat 24g': 5000,
+    'Anlene Gold Sachet Vanila 24g': 6000,
+    'Anlene Concentrate Siap Minum 200ml': 9900,
+  };
+
+  static const _shelfPhotos = ['demo-rak-anlene.jpg', 'demo-rak-kosong.jpg'];
 
   static String _executionPhoto(String campaign, String slot) {
     final s = slot.toLowerCase();
-    if (campaign.startsWith('Indomie')) return 'demo-rak-mie.jpg';
     if (s.contains('depan toko')) return 'demo-toko.jpg';
-    if (campaign == 'Internal Campaign' || campaign.startsWith('Dove')) {
-      return 'demo-rak-deo.jpg';
-    }
+    if (s.contains('renteng')) return 'demo-rak-sachet.jpg';
+    if (s.contains('rak')) return 'demo-rak-anlene.jpg';
     return 'demo-eksekusi.jpg';
   }
 
   static const _visitNotes = <String?>[
     null,
-    'Nivea pasang display promo Rp 19.900 di ujung rak, dekat kasir.',
-    'Mie Sedaap ambil 2 baris rak teratas, Indomie turun ke baris tengah.',
-    'Kepala toko minta poster Rexona baru, yang lama sudah pudar.',
-    'Rak rapi, semua label harga terpasang.',
-    'Pantene sedang beli 2 gratis 1, sampo Dove sepi pembeli.',
+    'Entrasol pasang display ujung rak, promo beli 2 diskon 20%.',
+    'HiLo Gold dapat 2 baris setinggi mata, Anlene turun ke baris bawah.',
+    'Kepala toko minta poster Anlene Gold baru, yang lama sudah pudar.',
+    'Rak susu dewasa rapi, semua label harga Anlene terpasang.',
+    'Pembeli lansia tanya Anlene Gold 1 kg, belum ada di toko ini.',
     null,
-    'Indomie Cabe Ijo laris, stok di rak tinggal 1 baris.',
+    'Anlene Actifit Sachet laris, renteng tinggal 1.',
   ];
 
   static const _restockNotes = [
-    'Stok Rexona roll on tinggal 2 pak, mohon dikirim ulang.',
-    'Indomie Cabe Ijo kosong di gudang toko, kirim 5 dus.',
-    'Dove Deo tinggal 3 pcs di rak, gudang kosong.',
+    'Anlene Actifit Cokelat 600g tinggal 2 kotak, mohon dikirim ulang.',
+    'Renteng Anlene Actifit Sachet habis, kirim 3 renteng.',
+    'Anlene Gold Vanila 600g kosong di gudang toko.',
   ];
 
   /// [nama produk pesaing, harga, promo?, catatan]
   static const _competitorPrices = [
-    ['Nivea Men Deep Roll On 50ml (pesaing)', 19900, true, 'Promo display ujung rak, normal Rp 24.500.'],
-    ['Mie Sedaap Goreng (pesaing)', 3300, false, 'Lebih murah Rp 200 dari Indomie Mi Goreng.'],
-    ['Pantene Shampoo 170ml (pesaing)', 27900, true, 'Promo beli 2 gratis 1.'],
-    ['Nivea Women Roll On 50ml (pesaing)', 23900, false, null],
+    ['Entrasol Gold Vanila 600g (pesaing)', 118000, true, 'Promo beli 2 diskon 20% di display ujung rak.'],
+    ['HiLo Gold Vanila 750g (pesaing)', 121500, false, 'Lebih besar 150g dan lebih murah dari Anlene Gold 600g.'],
+    ['Entrasol Active Sachet 25g (pesaing)', 4500, false, 'Rp 500 lebih murah dari Anlene Actifit Sachet.'],
+    ['HiLo Active Cokelat 250g (pesaing)', 42900, true, 'Gratis botol shaker.'],
   ];
 
   /// Analisis Cek Rak contoh yang cocok dengan isi foto web/demo/demo-rak-<v>.jpg.
-  /// Foto yang diunggah di mode demo memakai varian 'deo'.
-  static Map<String, dynamic> cannedShelfAnalysis([String variant = 'deo']) =>
+  /// Foto yang diunggah di mode demo memakai varian 'anlene'.
+  static Map<String, dynamic> cannedShelfAnalysis([String variant = 'anlene']) =>
       switch (variant) {
-        'mie' => _shelfMie(),
-        'sampo' => _shelfSampo(),
+        'kosong' => _shelfKosong(),
+        'sachet' => _shelfSachet(),
         'pesaing' => _shelfPesaing(),
-        _ => _shelfDeo(),
+        _ => _shelfAnlene(),
       };
 
-  static Map<String, dynamic> _shelfDeo() => {
+  static Map<String, dynamic> _shelfAnlene() => {
         'photo_quality': {'usable': true, 'issue': null},
-        'shelf': {
-          'category': 'Deodoran dan perawatan tubuh',
-          'total_facings': 54,
-          'fullness_pct': 88,
-          'our_share_pct': 44,
-          'summary': 'Rak penuh. Rexona menguasai baris paling atas, Nivea memenuhi baris kedua.',
-        },
+        'shelf': {'category': 'Susu bubuk dewasa', 'total_facings': 60, 'fullness_pct': 95, 'our_share_pct': 45, 'summary': 'Rak susu dewasa penuh. Anlene Gold dan Actifit menguasai baris paling atas (setinggi mata).'},
         'products': [
-          {'name': 'Rexona Men Roll On 45ml', 'brand': 'Rexona', 'status': 'ok', 'facings': 21, 'share_pct': 39, 'shelf_row': 'baris 1 (atas)', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 21900, 'promo': false}, 'confidence': 'high', 'note': 'Satu baris penuh dan tertata rapi.'},
-          {'name': 'Dove Deo Original 50ml', 'brand': 'Dove', 'status': 'low', 'facings': 3, 'share_pct': 6, 'shelf_row': 'baris 2, kanan', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': null, 'promo': false}, 'confidence': 'high', 'note': 'Hanya 3 botol di ujung kanan, label harga tidak terlihat.'},
-          {'name': 'Rexona Women Spray 150ml', 'brand': 'Rexona', 'status': 'out', 'facings': 0, 'share_pct': 0, 'shelf_row': 'baris 3, kiri', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 32900, 'promo': true}, 'confidence': 'medium', 'note': 'Slot kosong, label promo kuning masih tergantung.'},
+          {'name': 'Anlene Actifit Cokelat 600g', 'brand': 'Anlene', 'status': 'ok', 'facings': 13, 'share_pct': 22, 'shelf_row': 'baris 1, kanan', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 104900, 'promo': false}, 'confidence': 'high', 'note': 'Dua lapis penuh dan menghadap depan.'},
+          {'name': 'Anlene Gold Vanila 600g', 'brand': 'Anlene', 'status': 'ok', 'facings': 10, 'share_pct': 17, 'shelf_row': 'baris 1, kiri', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 128500, 'promo': false}, 'confidence': 'high', 'note': 'Tertata rapi, posisi terbaik di rak.'},
+          {'name': 'Anlene Gold Vanila 250g', 'brand': 'Anlene', 'status': 'low', 'facings': 4, 'share_pct': 6, 'shelf_row': 'baris 3, kiri', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': 59900, 'promo': false}, 'confidence': 'medium', 'note': 'Hanya 4 kotak kecil di baris bawah.'},
         ],
-        'gaps': [
-          {'location': 'baris 3 (spray), paling kiri', 'description': 'Slot kosong selebar kira-kira 3 kaleng.', 'likely_product': 'Rexona Women Spray 150ml'},
-        ],
+        'gaps': [],
         'competitors': [
-          {'brand': 'Nivea', 'facings': 13, 'share_pct': 24, 'note': 'Memenuhi baris 2, posisi setinggi mata.'},
-          {'brand': 'Merek spray lain', 'facings': 17, 'share_pct': 31, 'note': 'Baris 3 hampir seluruhnya spray pesaing.'},
+          {'brand': 'HiLo', 'facings': 15, 'share_pct': 25, 'note': 'Baris 2 kanan dan baris bawah, harga terlihat lebih murah.'},
+          {'brand': 'Entrasol', 'facings': 9, 'share_pct': 15, 'note': 'Baris 2 kiri, kemasan biru mencolok.'},
+          {'brand': 'Merek lain', 'facings': 9, 'share_pct': 15, 'note': 'Kotak kecil campuran di baris bawah.'},
         ],
         'placement_issues': [
-          {'issue': 'Label harga lepas', 'detail': 'Label kuning di baris 2 menggantung dan menutupi produk.'},
-          {'issue': 'Label harga hilang', 'detail': 'Dove Deo tidak punya label harga di rak.'},
+          {'issue': 'Label harga tidak cocok', 'detail': 'Beberapa label kuning di baris 1 tidak sesuai produk di atasnya.'},
         ],
         'analysis': [
-          {'title': 'Rexona dominan di baris atas', 'detail': 'Satu baris penuh Rexona Men, mudah terlihat pembeli.', 'evidence': '21 dari 54 facing'},
-          {'title': 'Nivea memegang posisi setinggi mata', 'detail': 'Baris 2 adalah posisi terbaik dan hampir semuanya Nivea.', 'evidence': '13 facing Nivea vs 3 Dove'},
-          {'title': 'Spray kita kosong', 'detail': 'Slot Rexona Women Spray kosong padahal label promo terpasang.', 'evidence': '1 slot, sekitar 3 facing'},
+          {'title': 'Anlene menguasai posisi setinggi mata', 'detail': 'Seluruh baris atas berisi Anlene Gold dan Actifit.', 'evidence': '23 facing di baris 1'},
+          {'title': 'HiLo pesaing terbesar', 'detail': 'HiLo hampir menyamai Anlene di baris 2 dan bawah.', 'evidence': '15 dari 60 facing (25%)'},
+          {'title': 'Kemasan 250g kurang', 'detail': 'Anlene Gold 250g hanya 4 kotak, pembeli coba-coba bisa pindah ke HiLo 250g.', 'evidence': '4 facing di baris 3'},
         ],
         'key_actions': [
-          {'priority': 1, 'action': 'Ambil stok Rexona Women Spray dari gudang dan isi slot kosong di baris 3.', 'product': 'Rexona Women Spray 150ml', 'why': 'Slot kosong membuat penjualan hilang dan promo terlihat sia-sia.', 'urgency': 'now', 'owner': 'rep'},
-          {'priority': 2, 'action': 'Tambah Dove Deo jadi minimal 6 facing dan pasang label harganya.', 'product': 'Dove Deo Original 50ml', 'why': 'Hanya 3 botol, mudah habis sebelum kunjungan berikutnya.', 'urgency': 'this_visit', 'owner': 'rep'},
-          {'priority': 3, 'action': 'Negosiasi setengah baris 2 (setinggi mata) dengan kepala toko.', 'product': null, 'why': 'Nivea memakai posisi terbaik di rak.', 'urgency': 'next_visit', 'owner': 'manager'},
+          {'priority': 1, 'action': 'Cocokkan label harga di baris 1 dengan produk Anlene di atasnya.', 'product': 'Anlene Gold Vanila 600g', 'why': 'Label salah membuat pembeli ragu dan bisa salah bayar di kasir.', 'urgency': 'now', 'owner': 'rep'},
+          {'priority': 2, 'action': 'Tambah Anlene Gold Vanila 250g jadi minimal 8 facing di baris 3.', 'product': 'Anlene Gold Vanila 250g', 'why': 'Ukuran kecil adalah pintu masuk pembeli baru.', 'urgency': 'this_visit', 'owner': 'rep'},
+          {'priority': 3, 'action': 'Pertahankan baris 1 untuk Anlene saat negosiasi planogram bulan depan.', 'product': null, 'why': 'HiLo dan Entrasol mengincar posisi setinggi mata.', 'urgency': 'next_visit', 'owner': 'manager'},
         ],
-        'restock_priority': ['Rexona Women Spray 150ml', 'Dove Deo Original 50ml'],
-        'summary': 'Rak penuh dan Rexona menguasai baris atas (44% facing kita). Slot Rexona Women Spray kosong, Dove Deo tinggal 3, dan Nivea memegang posisi setinggi mata.',
-        'limits': [
-          'Stok di gudang belakang tidak terlihat dari foto.',
-          'Baris paling bawah (losion) tidak dihitung, beda kategori.',
-        ],
+        'restock_priority': ['Anlene Gold Vanila 250g'],
+        'summary': 'Rak penuh dan Anlene memegang 45% facing, seluruh baris setinggi mata. HiLo pesaing terbesar (25%). Anlene Gold 250g tinggal 4 kotak dan label harga baris 1 perlu dicek.',
+        'limits': ['Angka di label harga tidak terbaca jelas dari foto.', 'Stok di gudang belakang tidak terlihat.'],
       };
 
-  static Map<String, dynamic> _shelfMie() => {
-        'photo_quality': {'usable': true, 'issue': null},
-        'shelf': {
-          'category': 'Mi instan',
-          'total_facings': 70,
-          'fullness_pct': 95,
-          'our_share_pct': 46,
-          'summary': 'Rak mi hampir penuh. Indomie kuat di baris tengah dan bawah, Mie Sedaap menguasai baris atas.',
-        },
+  static Map<String, dynamic> _shelfKosong() => {
+        'photo_quality': {'usable': true, 'issue': 'Foto diambil miring dari samping.'},
+        'shelf': {'category': 'Susu bubuk dewasa', 'total_facings': 34, 'fullness_pct': 82, 'our_share_pct': 6, 'summary': 'Slot Anlene di baris tengah hampir kosong, hanya 2 kotak Actifit tersisa. Sisa rak penuh HiLo dan Entrasol.'},
         'products': [
-          {'name': 'Indomie Mi Goreng', 'brand': 'Indomie', 'status': 'ok', 'facings': 26, 'share_pct': 37, 'shelf_row': 'baris 2 dan 3', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 3500, 'promo': false}, 'confidence': 'high', 'note': 'Stok banyak dan tertata rapi.'},
-          {'name': 'Indomie Cabe Ijo', 'brand': 'Indomie', 'status': 'low', 'facings': 6, 'share_pct': 9, 'shelf_row': 'baris 2, tengah', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 3500, 'promo': false}, 'confidence': 'high', 'note': 'Hanya 6 bungkus, ada celah di sebelah kanannya.'},
-          {'name': 'Sarimi Goreng', 'brand': 'Sarimi', 'status': 'ok', 'facings': 11, 'share_pct': 16, 'shelf_row': 'baris 1, kanan', 'is_focus_brand': false, 'price_tag': {'seen': true, 'price_idr': 3000, 'promo': false}, 'confidence': 'medium', 'note': 'Bukan merek fokus kampanye.'},
+          {'name': 'Anlene Actifit Cokelat 600g', 'brand': 'Anlene', 'status': 'low', 'facings': 2, 'share_pct': 6, 'shelf_row': 'baris 2, tengah', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': 104900, 'promo': false}, 'confidence': 'high', 'note': 'Hanya 2 kotak, slot di antaranya kosong.'},
+          {'name': 'Anlene Gold Vanila 600g', 'brand': 'Anlene', 'status': 'out', 'facings': 0, 'share_pct': 0, 'shelf_row': 'baris 2, tengah', 'is_focus_brand': true, 'price_tag': {'seen': true, 'price_idr': null, 'promo': false}, 'confidence': 'medium', 'note': 'Tidak terlihat sama sekali, label harga masih ada.'},
         ],
         'gaps': [
-          {'location': 'baris 2, sebelah kanan Cabe Ijo', 'description': 'Celah kecil selebar 1 bungkus.', 'likely_product': 'Indomie Cabe Ijo'},
+          {'location': 'baris 2, di antara dua kotak Anlene Actifit', 'description': 'Slot kosong selebar kira-kira 3 kotak, label harga kuning masih terpasang.', 'likely_product': 'Anlene Gold Vanila 600g'},
         ],
         'competitors': [
-          {'brand': 'Mie Sedaap', 'facings': 14, 'share_pct': 20, 'note': 'Menguasai baris paling atas sebelah kiri, sangat mencolok.'},
-          {'brand': 'Merek lain', 'facings': 8, 'share_pct': 11, 'note': 'Di ujung kiri dan kanan baris bawah.'},
+          {'brand': 'HiLo', 'facings': 18, 'share_pct': 53, 'note': 'Penuh di baris atas, kiri baris 2, dan baris bawah.'},
+          {'brand': 'Entrasol', 'facings': 14, 'share_pct': 41, 'note': 'Kotak besar di kanan baris 2, langsung di sebelah slot kosong Anlene.'},
         ],
         'placement_issues': [
-          {'issue': 'Kampanye Cabe Ijo kurang menonjol', 'detail': 'Cabe Ijo terjepit di tengah, tidak ada wobbler atau label promo.'},
+          {'issue': 'Slot kosong di tengah rak', 'detail': 'Pembeli yang mencari Anlene langsung melihat Entrasol di sebelahnya.'},
         ],
         'analysis': [
-          {'title': 'Indomie masih memimpin', 'detail': 'Gabungan Mi Goreng dan Cabe Ijo jadi porsi terbesar di rak.', 'evidence': '32 dari 70 facing (46%)'},
-          {'title': 'Mie Sedaap di baris atas', 'detail': 'Pesaing mengambil baris yang paling dulu dilihat pembeli.', 'evidence': '14 facing di baris 1'},
-          {'title': 'Cabe Ijo perlu dorongan', 'detail': 'Produk kampanye hanya 6 facing dan mulai berkurang.', 'evidence': '6 facing + 1 celah'},
+          {'title': 'Out of stock Anlene', 'detail': 'Anlene Gold hilang dari rak dan Actifit tinggal 2.', 'evidence': '2 dari 34 facing (6%)'},
+          {'title': 'Pesaing siap mengambil penjualan', 'detail': 'HiLo dan Entrasol penuh tepat di kiri dan kanan slot kosong.', 'evidence': '32 facing pesaing'},
         ],
         'key_actions': [
-          {'priority': 1, 'action': 'Isi celah dan tambah Indomie Cabe Ijo jadi 10 facing.', 'product': 'Indomie Cabe Ijo', 'why': 'Produk kampanye bulan ini dan mulai habis.', 'urgency': 'now', 'owner': 'rep'},
-          {'priority': 2, 'action': 'Pasang wobbler kampanye Cabe Ijo di baris 2.', 'product': 'Indomie Cabe Ijo', 'why': 'Supaya produk kampanye terlihat di antara Mi Goreng.', 'urgency': 'this_visit', 'owner': 'rep'},
-          {'priority': 3, 'action': 'Ajukan rak promo terpisah untuk Cabe Ijo ke kepala toko.', 'product': null, 'why': 'Mie Sedaap menguasai baris atas.', 'urgency': 'next_visit', 'owner': 'manager'},
+          {'priority': 1, 'action': 'Cek gudang toko dan isi slot kosong dengan Anlene Gold Vanila 600g sekarang.', 'product': 'Anlene Gold Vanila 600g', 'why': 'Setiap hari kosong berarti penjualan pindah ke Entrasol atau HiLo.', 'urgency': 'now', 'owner': 'rep'},
+          {'priority': 2, 'action': 'Ajukan kirim ulang Anlene Actifit Cokelat 600g, minimal 1 karton.', 'product': 'Anlene Actifit Cokelat 600g', 'why': 'Tinggal 2 kotak di rak.', 'urgency': 'this_visit', 'owner': 'rep'},
+          {'priority': 3, 'action': 'Naikkan stok minimum Anlene di toko ini.', 'product': null, 'why': 'Rak kosong berulang di Cek Rak sebelumnya.', 'urgency': 'next_visit', 'owner': 'manager'},
         ],
-        'restock_priority': ['Indomie Cabe Ijo'],
-        'summary': 'Indomie memimpin rak mi (46% facing), tetapi Cabe Ijo tinggal 6 bungkus dan Mie Sedaap menguasai baris atas.',
-        'limits': [
-          'Baris paling bawah terpotong di foto.',
-          'Tanggal kedaluwarsa tidak bisa dibaca dari foto.',
-        ],
+        'restock_priority': ['Anlene Gold Vanila 600g', 'Anlene Actifit Cokelat 600g'],
+        'summary': 'Anlene hampir habis di rak: Gold kosong dan Actifit tinggal 2 kotak (6% facing). HiLo dan Entrasol penuh tepat di sebelah slot kosong.',
+        'limits': ['Stok di gudang toko tidak terlihat dari foto.', 'Baris paling bawah terpotong.'],
       };
 
-  static Map<String, dynamic> _shelfSampo() => {
-        'photo_quality': {'usable': true, 'issue': 'Foto agak miring, rak kiri sebagian tidak terbaca.'},
-        'shelf': {
-          'category': 'Sampo dan perawatan rambut',
-          'total_facings': 48,
-          'fullness_pct': 80,
-          'our_share_pct': 8,
-          'summary': 'Rak sampo dikuasai pesaing. Dove hampir tidak terlihat di rak utama.',
-        },
+  static Map<String, dynamic> _shelfSachet() => {
+        'photo_quality': {'usable': true, 'issue': 'Cahaya dari luar membuat bagian kanan agak silau.'},
+        'shelf': {'category': 'Renteng sachet susu (warung)', 'total_facings': 30, 'fullness_pct': 90, 'our_share_pct': 47, 'summary': 'Renteng Anlene paling banyak dan paling depan. Entrasol dan HiLo tergantung di tengah.'},
         'products': [
-          {'name': 'Dove Shampoo Daily Shine 170ml', 'brand': 'Dove', 'status': 'low', 'facings': 2, 'share_pct': 4, 'shelf_row': 'baris 1 (atas)', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': null, 'promo': false}, 'confidence': 'medium', 'note': 'Hanya 2 botol di rak paling atas, sulit dijangkau.'},
-          {'name': 'Dove Shampoo sachet', 'brand': 'Dove', 'status': 'ok', 'facings': 2, 'share_pct': 4, 'shelf_row': 'renteng gantung', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': null, 'promo': false}, 'confidence': 'low', 'note': 'Kemungkinan ada di renteng sachet, kurang jelas.'},
+          {'name': 'Anlene Actifit Sachet Cokelat 24g', 'brand': 'Anlene', 'status': 'ok', 'facings': 6, 'share_pct': 20, 'shelf_row': 'renteng kiri depan', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': 5000, 'promo': false}, 'confidence': 'high', 'note': '3 renteng penuh, posisi paling depan.'},
+          {'name': 'Anlene Gold Sachet Vanila 24g', 'brand': 'Anlene', 'status': 'ok', 'facings': 8, 'share_pct': 27, 'shelf_row': 'renteng tengah kiri', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': 6000, 'promo': false}, 'confidence': 'high', 'note': '4 renteng, kemasan emas mudah terlihat.'},
         ],
-        'gaps': [
-          {'location': 'baris 3, kanan', 'description': 'Beberapa slot kosong di antara botol hijau.', 'likely_product': null},
-        ],
+        'gaps': [],
         'competitors': [
-          {'brand': 'Pantene', 'facings': 22, 'share_pct': 46, 'note': 'Botol putih dan hitam memenuhi baris 2 dan 3 (setinggi mata).'},
-          {'brand': 'Merek botol hijau', 'facings': 12, 'share_pct': 25, 'note': 'Di sisi kanan baris 2 dan 3.'},
+          {'brand': 'HiLo', 'facings': 7, 'share_pct': 23, 'note': 'Renteng ungu di tengah kanan.'},
+          {'brand': 'Entrasol', 'facings': 4, 'share_pct': 13, 'note': '1 renteng di tengah.'},
+          {'brand': 'Kopi dan sachet lain', 'facings': 5, 'share_pct': 17, 'note': 'Bukan kategori susu.'},
         ],
         'placement_issues': [
-          {'issue': 'Dove di posisi terlalu tinggi', 'detail': 'Satu-satunya Dove botol ada di rak atas, di atas jangkauan mata.'},
-          {'issue': 'Promo pesaing aktif', 'detail': 'Label kuning di rak Pantene menunjukkan harga khusus.'},
+          {'issue': 'Tidak ada label harga', 'detail': 'Warung tidak memasang harga, pembeli bertanya ke pemilik.'},
         ],
         'analysis': [
-          {'title': 'Pesaing menguasai rak', 'detail': 'Pantene dan merek botol hijau memakai lebih dari 70% facing.', 'evidence': '34 dari 48 facing'},
-          {'title': 'Dove hampir tidak ada', 'detail': 'Produk kita hanya 4 facing termasuk sachet.', 'evidence': '8% porsi rak'},
+          {'title': 'Anlene memimpin di warung', 'detail': 'Renteng Anlene Gold dan Actifit paling banyak dan paling depan.', 'evidence': '14 dari 30 sachet terlihat (47%)'},
+          {'title': 'HiLo mulai masuk', 'detail': 'Renteng HiLo hampir sebanyak Anlene Actifit.', 'evidence': '7 sachet HiLo'},
         ],
         'key_actions': [
-          {'priority': 1, 'action': 'Pindahkan Dove ke baris 2 dan tambah jadi minimal 6 facing.', 'product': 'Dove Shampoo Daily Shine 170ml', 'why': 'Di rak atas produk tidak terlihat pembeli.', 'urgency': 'this_visit', 'owner': 'rep'},
-          {'priority': 2, 'action': 'Foto dan laporkan harga promo Pantene ke manajer.', 'product': null, 'why': 'Bahan untuk menyiapkan promo tandingan.', 'urgency': 'now', 'owner': 'rep'},
-          {'priority': 3, 'action': 'Siapkan program display Dove untuk toko ini.', 'product': 'Dove Shampoo Daily Shine 170ml', 'why': 'Porsi rak kita sangat kecil dibanding pesaing.', 'urgency': 'next_visit', 'owner': 'manager'},
+          {'priority': 1, 'action': 'Tambah 1 renteng Anlene Actifit Sachet sebelum akhir pekan.', 'product': 'Anlene Actifit Sachet Cokelat 24g', 'why': 'Sachet laku harian di warung, jangan sampai habis.', 'urgency': 'this_visit', 'owner': 'rep'},
+          {'priority': 2, 'action': 'Tempel stiker harga Anlene di dekat renteng.', 'product': null, 'why': 'Pembeli lebih yakin bila harga terlihat.', 'urgency': 'this_visit', 'owner': 'rep'},
         ],
-        'restock_priority': ['Dove Shampoo Daily Shine 170ml'],
-        'summary': 'Rak sampo dikuasai Pantene (46%). Dove hanya 8% facing dan ada di rak paling atas.',
-        'limits': [
-          'Rak sebelah kiri terlalu jauh untuk dihitung.',
-          'Isi renteng sachet tidak terbaca jelas.',
-        ],
+        'restock_priority': ['Anlene Actifit Sachet Cokelat 24g'],
+        'summary': 'Di warung, Anlene memimpin dengan 47% sachet terlihat dan posisi paling depan. HiLo mulai mendekat (23%).',
+        'limits': ['Isi kotak kecil di etalase kaca tidak terbaca.', 'Stok sachet di dalam warung tidak terlihat.'],
       };
 
   static Map<String, dynamic> _shelfPesaing() => {
         'photo_quality': {'usable': true, 'issue': null},
-        'shelf': {
-          'category': 'Display ujung rak (deodoran)',
-          'total_facings': 64,
-          'fullness_pct': 100,
-          'our_share_pct': 0,
-          'summary': 'Display ujung rak ini sepenuhnya milik Nivea dengan harga promo Rp 19.900.',
-        },
+        'shelf': {'category': 'Display ujung rak (susu dewasa)', 'total_facings': 70, 'fullness_pct': 100, 'our_share_pct': 0, 'summary': 'Display ujung rak ini sepenuhnya milik Entrasol Gold dengan promo beli 2 diskon 20%.'},
         'products': [
-          {'name': 'Rexona Men Roll On 45ml', 'brand': 'Rexona', 'status': 'out', 'facings': 0, 'share_pct': 0, 'shelf_row': 'tidak ada di display', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': null, 'promo': false}, 'confidence': 'high', 'note': 'Tidak ada produk kita di display ini.'},
+          {'name': 'Anlene Gold Vanila 600g', 'brand': 'Anlene', 'status': 'out', 'facings': 0, 'share_pct': 0, 'shelf_row': 'tidak ada di display', 'is_focus_brand': true, 'price_tag': {'seen': false, 'price_idr': null, 'promo': false}, 'confidence': 'high', 'note': 'Tidak ada produk Anlene di display ini.'},
         ],
         'gaps': [],
         'competitors': [
-          {'brand': 'Nivea', 'facings': 64, 'share_pct': 100, 'note': 'Roll on dan spray pria, header PROMO Rp 19.900, wobbler terpasang.'},
+          {'brand': 'Entrasol', 'facings': 70, 'share_pct': 100, 'note': 'Entrasol Gold, header PROMO beli 2 diskon 20%, wobbler program loyalitas.'},
         ],
         'placement_issues': [
           {'issue': 'Pesaing pegang lokasi strategis', 'detail': 'Ujung rak di lorong utama, dilewati semua pembeli.'},
         ],
         'analysis': [
-          {'title': 'Promo agresif Nivea', 'detail': 'Harga Rp 19.900 lebih murah dari harga normal Rexona Men Roll On (Rp 21.900).', 'evidence': 'Header display PROMO Rp 19.900'},
-          {'title': 'Ujung rak dikuasai pesaing', 'detail': 'Seluruh display terisi Nivea, tidak ada ruang untuk merek lain.', 'evidence': '64 dari 64 facing'},
+          {'title': 'Promo agresif Entrasol', 'detail': 'Beli 2 diskon 20% membuat harga per kotak jauh di bawah Anlene Gold 600g.', 'evidence': 'Header display PROMO Beli 2 Diskon 20%'},
+          {'title': 'Program loyalitas', 'detail': 'Wobbler mengajak pembeli ikut program poin, mengikat pembeli jangka panjang.', 'evidence': 'Wobbler LOYALTY PROGRAM di tengah display'},
         ],
         'key_actions': [
-          {'priority': 1, 'action': 'Laporkan promo Nivea Rp 19.900 ke manajer area hari ini.', 'product': null, 'why': 'Promo pesaing bisa menurunkan penjualan Rexona Men di toko ini.', 'urgency': 'now', 'owner': 'rep'},
-          {'priority': 2, 'action': 'Pastikan rak utama Rexona penuh dan label harganya terlihat.', 'product': 'Rexona Men Roll On 45ml', 'why': 'Pembeli yang membandingkan harus menemukan Rexona dengan mudah.', 'urgency': 'this_visit', 'owner': 'rep'},
-          {'priority': 3, 'action': 'Ajukan display ujung rak Rexona untuk periode berikutnya.', 'product': 'Rexona Men Roll On 45ml', 'why': 'Lokasi ini dilewati semua pembeli.', 'urgency': 'next_visit', 'owner': 'manager'},
+          {'priority': 1, 'action': 'Laporkan promo Entrasol beli 2 diskon 20% ke manajer area hari ini.', 'product': null, 'why': 'Promo ini bisa menarik pembeli Anlene Gold di toko ini.', 'urgency': 'now', 'owner': 'rep'},
+          {'priority': 2, 'action': 'Pastikan rak utama Anlene Gold penuh dan label harganya terlihat.', 'product': 'Anlene Gold Vanila 600g', 'why': 'Pembeli yang membandingkan harus menemukan Anlene dengan mudah.', 'urgency': 'this_visit', 'owner': 'rep'},
+          {'priority': 3, 'action': 'Ajukan display ujung rak Anlene Gold untuk periode berikutnya.', 'product': 'Anlene Gold Vanila 600g', 'why': 'Lokasi ini dilewati semua pembeli.', 'urgency': 'next_visit', 'owner': 'manager'},
         ],
         'restock_priority': [],
-        'summary': 'Aktivitas pesaing: display ujung rak penuh Nivea dengan promo Rp 19.900. Tidak ada produk kita di display ini.',
-        'limits': [
-          'Masa berlaku promo tidak terbaca dari foto.',
-        ],
+        'summary': 'Aktivitas pesaing: display ujung rak penuh Entrasol Gold dengan promo beli 2 diskon 20%. Tidak ada Anlene di display ini.',
+        'limits': ['Masa berlaku promo tidak terbaca dari foto.'],
       };
 
   static Map<String, dynamic> cannedInsight(int days, String topProduct, String second) => {
-        'headline': 'Penjualan $days hari terakhir stabil. $topProduct paling laris, tetapi ada risiko stok habis di beberapa toko.',
+        'headline': 'Penjualan Anlene $days hari terakhir stabil. $topProduct paling laris, tetapi Entrasol sedang promo agresif dan Actifit sering kosong di rak.',
         'findings': [
           {'title': '$topProduct terlaris', 'detail': 'Produk ini terjual paling banyak di hampir semua toko yang dikunjungi.', 'evidence': 'Total unit tertinggi dari semua laporan penjualan'},
-          {'title': 'Harga promo muncul di beberapa toko', 'detail': 'Ada laporan harga promo untuk produk yang sama di toko berbeda.', 'evidence': 'Beberapa laporan harga bertanda promo'},
-          {'title': '$second perlu perhatian', 'detail': 'Penjualan naik turun antar hari, kemungkinan karena stok.', 'evidence': 'Selisih unit antar hari cukup lebar'},
+          {'title': 'Sachet kuat di warung', 'detail': 'Anlene Actifit Sachet laku di toko kelontong, pembeli membeli eceran.', 'evidence': 'Laporan penjualan Toko Sumber Rejeki'},
+          {'title': '$second perlu perhatian', 'detail': 'Penjualan naik turun antar hari, sejalan dengan rak yang kosong di Cek Rak.', 'evidence': 'Selisih unit antar hari cukup lebar'},
         ],
         'restock_risks': [
-          {'product': 'Rexona Women Spray 150ml', 'stores': ['Indomaret Kemang Raya', 'Alfamart Cipete'], 'why': 'Slot kosong di Cek Rak dan ada permintaan kirim ulang dari sales.'},
+          {'product': 'Anlene Actifit Cokelat 600g', 'stores': ['Alfamidi Kuningan', 'Superindo Setiabudi'], 'why': 'Rak hampir kosong di Cek Rak dan ada permintaan kirim ulang dari sales.'},
         ],
         'price_notes': [
-          {'text': 'Harga Dove Deo bervariasi antar toko, selisih sampai Rp 3.000.'},
-          {'text': 'Pesaing: Nivea Men Roll On promo Rp 19.900 lewat display ujung rak, lebih murah Rp 2.000 dari Rexona Men.'},
-          {'text': 'Pesaing: Mie Sedaap Goreng Rp 3.300, Rp 200 di bawah Indomie Mi Goreng.'},
+          {'text': 'Harga Anlene Gold Vanila 600g bervariasi antar toko, selisih sampai Rp 6.000.'},
+          {'text': 'Pesaing: Entrasol Gold 600g promo beli 2 diskon 20% lewat display ujung rak di Superindo.'},
+          {'text': 'Pesaing: HiLo Gold 750g dijual Rp 4.000 lebih murah dari Anlene Gold 600g di beberapa Alfamart.'},
         ],
         'actions': [
-          {'action': 'Kirim ulang stok Rexona Women Spray ke dua toko di atas.', 'who': 'manager', 'why': 'Mencegah slot kosong berkepanjangan.'},
-          {'action': 'Pasang label harga di rak Dove Deo.', 'who': 'rep', 'why': 'Harga tidak terlihat di beberapa toko.'},
-          {'action': 'Siapkan display ujung rak Rexona untuk menandingi promo Nivea.', 'who': 'manager', 'why': 'Nivea memegang lokasi strategis dengan harga promo.'},
+          {'action': 'Kirim ulang stok Anlene Actifit Cokelat 600g ke dua toko di atas.', 'who': 'manager', 'why': 'Mencegah rak kosong berkepanjangan.'},
+          {'action': 'Pasang label harga dan wobbler Anlene Gold di rak susu dewasa.', 'who': 'rep', 'why': 'Label hilang di beberapa toko.'},
+          {'action': 'Siapkan display ujung rak Anlene Gold untuk menandingi promo Entrasol.', 'who': 'manager', 'why': 'Entrasol memegang lokasi strategis dengan harga promo.'},
         ],
         'data_gaps': [
           {'text': 'Belum ada data penjualan dari beberapa toko Bandung.'},
