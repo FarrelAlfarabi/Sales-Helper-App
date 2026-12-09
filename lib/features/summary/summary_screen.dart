@@ -76,7 +76,7 @@ class _SummaryScreenState extends State<SummaryScreen> with SafeSetState<Summary
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Ringkasan Aktivitas'),
+          title: const Text('Ringkasan bulan ini'),
           actions: const [HelpButton(HelpTopic.summary)],
         bottom: const HelpBar(HelpTopic.summary),
       ),

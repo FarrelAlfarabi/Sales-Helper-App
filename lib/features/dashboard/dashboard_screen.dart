@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase_client.dart';
+import '../leave/leave_review_screen.dart';
+import '../reports/attendance_report_screen.dart';
+import '../reports/shelf_check_report_screen.dart';
+import '../reports/store_visit_report_screen.dart';
 import '../shelf_check/shelf_actions.dart';
 import '../shelf_check/shelf_check_screen.dart';
 
@@ -20,11 +24,17 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _Attn {
-  _Attn(this.title, this.sub, {this.warn = false});
+  _Attn(this.title, this.sub, {this.warn = false, required this.open});
   final String title;
   final String sub;
   final bool warn;
+
+  /// Layar yang dibuka saat kartu diketuk: setiap kartu bisa ditindaklanjuti.
+  final Widget Function() open;
 }
+
+void _go(BuildContext context, Widget Function() open) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => open()));
 
 class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<DashboardScreen> {
   bool _loading = true;
@@ -96,22 +106,23 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
           final first = (acts.first as Map?) ?? const {};
           final txt = '${first['action'] ?? ''}';
           if (txt.isNotEmpty) {
-            attn.add(_Attn(txt, '${(s['stores'] as Map?)?['name'] ?? ''}, dari cek rak'));
+            attn.add(_Attn(txt, '${(s['stores'] as Map?)?['name'] ?? ''}, dari cek rak',
+                open: () => ShelfResultScreen(check: s)));
           }
         }
       }
       if (leave.isNotEmpty) {
         final oldest = DateTime.tryParse('${leave.first['created_at']}')?.toLocal();
-        attn.add(_Attn('${leave.length} pengajuan cuti menunggu persetujuan',
-            oldest == null ? '' : 'Yang terlama sejak ${DateFormat('d MMM', 'id').format(oldest)}',
-            warn: true));
+        attn.add(_Attn('${leave.length} pengajuan izin dan cuti menunggu persetujuan',
+            oldest == null ? 'Ketuk untuk menyetujui atau menolak' : 'Yang terlama sejak ${DateFormat('d MMM', 'id').format(oldest)}. Ketuk untuk meninjau.',
+            warn: true, open: () => const LeaveReviewScreen()));
       }
       for (final v in outToday.take(3)) {
         final who = (v['profiles'] as Map?)?['full_name'] ?? 'Karyawan';
         final store = (v['stores'] as Map?)?['name'] ?? 'toko';
         final d = (v['distance_from_store_meters'] as num?)?.round();
         attn.add(_Attn('$who check-in di luar zona', d == null ? 'di $store' : '$d m dari $store',
-            warn: true));
+            warn: true, open: () => const StoreVisitReportScreen()));
       }
 
       setState(() {
@@ -149,7 +160,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
                 children: [
                   Text('Dasbor', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text('$date, semua toko.', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  Text('$date, semua toko. Mulai dari "Perlu perhatian", ketuk kartu untuk menindaklanjuti.',
+                      style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 18),
                   if (_error != null) ...[
                     Text(_error!, style: TextStyle(color: cs.error)),
@@ -159,16 +171,16 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
                     LayoutBuilder(builder: (context, c) {
                       final cols = c.maxWidth >= 720 ? 5 : (c.maxWidth >= 420 ? 3 : 2);
                       final w = (c.maxWidth - 8 * (cols - 1)) / cols;
-                      Widget tile(String label, int n) => SizedBox(
+                      Widget tile(String label, int n, Widget Function() open) => SizedBox(
                             width: w,
-                            child: _Tile(label: label, value: '$n'),
+                            child: _Tile(label: label, value: '$n', onTap: () => _go(context, open)),
                           );
                       return Wrap(spacing: 8, runSpacing: 8, children: [
-                        tile('Absen masuk', _present),
-                        tile('Kunjungan', _visits),
-                        tile('Luar zona', _outside),
-                        tile('Celah rak', _gaps),
-                        tile('Cuti menunggu', _pending),
+                        tile('Sudah absen masuk', _present, () => const AttendanceReportScreen()),
+                        tile('Kunjungan hari ini', _visits, () => const StoreVisitReportScreen()),
+                        tile('Di luar zona', _outside, () => const StoreVisitReportScreen()),
+                        tile('Rak kosong', _gaps, () => const ShelfCheckReportScreen()),
+                        tile('Izin dan cuti menunggu', _pending, () => const LeaveReviewScreen()),
                       ]);
                     }),
                     const SizedBox(height: 24),
@@ -222,26 +234,36 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.label, required this.value});
+  const _Tile({required this.label, required this.value, required this.onTap});
   final String label;
   final String value;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
+    return Material(
+      color: cs.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
         borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            Row(children: [
+              Expanded(
+                child: Text(value,
+                    style: t.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+              ),
+              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+            ]),
+          ]),
+        ),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-        Text(value,
-            style: t.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
-      ]),
     );
   }
 }
@@ -280,10 +302,16 @@ class _AttnCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+      color: cs.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => _go(context, a.open),
+      child: Padding(
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
@@ -301,7 +329,11 @@ class _AttnCard extends StatelessWidget {
                 Text(a.sub, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ]),
           ),
+          Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
         ]),
+      ),
+      ),
+      ),
       ),
     );
   }

@@ -124,15 +124,10 @@ class _InsightsScreenState extends State<InsightsScreen> with SafeSetState<Insig
                   ),
                 ]),
                 ),
-                if (_spent != null) ...[
-                  const SizedBox(height: 12),
-                  _CreditCard(
-                      budget: _budgetUsd, spent: _spent!, calls: _calls),
-                ],
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   icon: const Icon(Icons.auto_awesome),
-                  label: Text(_busy ? 'Menganalisis...' : 'Buat wawasan'),
+                  label: Text(_busy ? 'Menganalisis...' : 'Buat wawasan $_days hari terakhir'),
                   onPressed: _busy ? null : _generate,
                 ),
                 if (_busy)
@@ -148,6 +143,14 @@ class _InsightsScreenState extends State<InsightsScreen> with SafeSetState<Insig
                     padding: EdgeInsets.only(top: 32),
                     child: Text(
                         'Belum ada wawasan. Buat setelah sales mengisi penjualan, cek rak, dan harga.'),
+                  ),
+                if (ins != null && _row!['period_days'] != _days && !_busy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Hasil di bawah untuk ${_row!['period_days']} hari terakhir. Ketuk tombol di atas untuk membuat wawasan $_days hari.',
+                      style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                    ),
                   ),
                 if (ins != null) ...[
                   const SizedBox(height: 20),
@@ -192,6 +195,12 @@ class _InsightsScreenState extends State<InsightsScreen> with SafeSetState<Insig
                   Text(
                       'Ringkasan AI dari angka yang diisi di aplikasi. Periksa angka penting sebelum bertindak.',
                       style: t.bodySmall),
+                ],
+                // Kuota AI di paling bawah: info admin, bukan langkah kerja.
+                if (_spent != null) ...[
+                  const SizedBox(height: 24),
+                  _CreditCard(
+                      budget: _budgetUsd, spent: _spent!, calls: _calls),
                 ],
               ],
             ),
@@ -266,17 +275,12 @@ class _CreditCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Perkiraan sisa kredit AI', style: t.titleSmall),
-          const SizedBox(height: 4),
-          Text(
-              '\$${left.toStringAsFixed(2)} dari \$${budget.toStringAsFixed(2)}',
-              style: t.headlineSmall),
+          Text('Kuota AI tersisa sekitar ${(100 * left / budget).round()}%', style: t.titleSmall),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: frac),
+          LinearProgressIndicator(value: 1 - frac),
           const SizedBox(height: 8),
           Text(
-            'Terpakai sekitar \$${spent.toStringAsFixed(2)} dari $calls panggilan AI. '
-            'Ini perkiraan dari jumlah token dan harga model. Saldo asli ada di console Anthropic.',
+            'Sudah dipakai $calls kali. Jika kuota hampir habis, hubungi admin untuk menambahnya.',
             style: t.bodySmall,
           ),
         ]),

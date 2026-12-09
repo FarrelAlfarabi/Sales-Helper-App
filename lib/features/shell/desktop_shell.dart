@@ -74,41 +74,38 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
           _Item('Absensi', Icons.fingerprint, () => const ClockInScreen()),
           _Item('Kunjungan toko', Icons.storefront_outlined, () => const StoreVisitScreen()),
           _Item('Cek rak', Icons.photo_camera_outlined, () => const ShelfCheckScreen()),
-          _Item('Laporan eksekusi', Icons.campaign_outlined, () => const ExecutionFormScreen()),
-          _Item('Input penjualan', Icons.point_of_sale, () => const SalesEntryScreen()),
-          _Item('Harga', Icons.sell_outlined, () => const PricingScreen()),
-          _Item('Cuti', Icons.beach_access_outlined, () => const LeaveScreen()),
+          _Item('Foto kampanye', Icons.campaign_outlined, () => const ExecutionFormScreen()),
+          _Item('Catat penjualan', Icons.point_of_sale, () => const SalesEntryScreen()),
+          _Item('Catat harga', Icons.sell_outlined, () => const PricingScreen()),
+          _Item('Izin dan cuti', Icons.beach_access_outlined, () => const LeaveScreen()),
         ]),
         _Group('Ringkasan', [
-          _Item('Laporan kehadiran', Icons.badge_outlined, () => const AttendanceReportScreen(mine: true)),
-          _Item('Ringkasan aktivitas', Icons.insights_outlined, () => const SummaryScreen()),
+          _Item('Riwayat absensi', Icons.badge_outlined, () => const AttendanceReportScreen(mine: true)),
+          _Item('Ringkasan bulan ini', Icons.insights_outlined, () => const SummaryScreen()),
         ]),
       ];
     }
     return [
       _Group('Ringkasan', [
         _Item('Dasbor', Icons.space_dashboard_outlined, () => const DashboardScreen()),
-        _Item('Absensi', Icons.event_available_outlined, () => const AttendanceReportScreen()),
-        _Item('Ringkasan harian', Icons.fact_check_outlined, () => const DailyVisitSummaryScreen()),
-        _Item('Kunjungan toko', Icons.pin_drop_outlined, () => const StoreVisitReportScreen()),
-      ]),
-      _Group('Data lapangan', [
-        _Item('Galeri foto', Icons.photo_library_outlined, () => const ExecutionGalleryScreen()),
-        _Item('Cek rak', Icons.photo_camera_outlined, () => const ShelfCheckReportScreen()),
-        _Item('Penjualan dan harga', Icons.bar_chart_outlined, () => const SalesPriceScreen()),
-        _Item('Wawasan AI', Icons.auto_awesome_outlined, () => const InsightsScreen()),
+        _Item('Laporan absensi', Icons.event_available_outlined, () => const AttendanceReportScreen()),
+        _Item('Kunjungan harian', Icons.fact_check_outlined, () => const DailyVisitSummaryScreen()),
+        _Item('Laporan kunjungan', Icons.pin_drop_outlined, () => const StoreVisitReportScreen()),
       ]),
       _Group('Orang dan toko', [
-        _Item('Persetujuan cuti', Icons.fact_check_outlined, () => const LeaveReviewScreen()),
+        _Item('Izin dan cuti', Icons.fact_check_outlined, () => const LeaveReviewScreen()),
+        if (widget.isAdminAccount) _Item('Karyawan', Icons.group_outlined, () => const UserManagementScreen()),
         _Item('Penugasan toko', Icons.assignment_ind_outlined, () => const StoreAssignmentScreen()),
         _Item('Toko', Icons.store_mall_directory_outlined, () => const StoreManagementScreen()),
         _Item('Kampanye', Icons.campaign_outlined, () => const CampaignManagementScreen()),
-        if (widget.isAdminAccount) _Item('Karyawan', Icons.group_outlined, () => const UserManagementScreen()),
       ]),
-      _Group('Pekerjaanmu', [
-        _Item('Absensi saya', Icons.fingerprint, () => const ClockInScreen()),
-        _Item('Laporan eksekusi', Icons.campaign_outlined, () => const ExecutionFormScreen()),
+      _Group('Data lapangan', [
+        _Item('Galeri foto', Icons.photo_library_outlined, () => const ExecutionGalleryScreen()),
+        _Item('Laporan cek rak', Icons.photo_camera_outlined, () => const ShelfCheckReportScreen()),
+        _Item('Penjualan dan harga', Icons.bar_chart_outlined, () => const SalesPriceScreen()),
+        _Item('Wawasan AI', Icons.auto_awesome_outlined, () => const InsightsScreen()),
       ]),
+      // Admin dan manajer hanya memantau: tidak ada absensi atau tugas lapangan.
     ];
   }
 
@@ -182,11 +179,27 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
                   ),
                 ),
               ),
-              if (demoViewSwitchAvailable)
-                _NavTile(label: demoViewSwitchLabel, icon: Icons.swap_horiz, selected: false, onTap: () => demoSwitchView(context)),
-              _NavTile(label: 'Panduan', icon: Icons.help_outline, selected: false, onTap: () => showHelpSheet(context, HelpTopic.guide)),
-              _NavTile(label: 'Ganti kata sandi', icon: Icons.lock_outline, selected: false, onTap: () => showChangePasswordDialog(context)),
-              _NavTile(label: 'Keluar', icon: Icons.logout, selected: false, onTap: () => confirmSignOut(context)),
+              // Satu tombol Akun menggantikan empat baris, supaya semua menu
+              // kerja muat di layar laptop tanpa harus digulir.
+              PopupMenuButton<String>(
+                tooltip: 'Akun dan bantuan',
+                onSelected: (v) => switch (v) {
+                  'switch' => demoSwitchView(context),
+                  'help' => showHelpSheet(context, HelpTopic.guide),
+                  'password' => showChangePasswordDialog(context),
+                  _ => confirmSignOut(context),
+                },
+                itemBuilder: (_) => [
+                  if (demoViewSwitchAvailable)
+                    PopupMenuItem(value: 'switch', child: Text(demoViewSwitchLabel)),
+                  const PopupMenuItem(value: 'help', child: Text('Panduan')),
+                  const PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
+                  const PopupMenuItem(value: 'logout', child: Text('Keluar')),
+                ],
+                child: const IgnorePointer(
+                  child: _NavTile(label: 'Akun dan bantuan', icon: Icons.manage_accounts_outlined, selected: false, onTap: _noop),
+                ),
+              ),
             ]),
           ),
         ),
@@ -212,6 +225,8 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
   }
 }
 
+void _noop() {}
+
 class _NavTile extends StatelessWidget {
   const _NavTile({required this.label, required this.icon, required this.selected, required this.onTap});
   final String label;
@@ -224,7 +239,12 @@ class _NavTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fill = cs.primary.withValues(alpha: dark ? 0.22 : 0.14);
-    return Padding(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: selected ? fill : Colors.transparent,
@@ -268,6 +288,7 @@ class _NavTile extends StatelessWidget {
           ]),
         ),
       ),
+    ),
     );
   }
 }

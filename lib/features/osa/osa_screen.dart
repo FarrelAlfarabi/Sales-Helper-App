@@ -77,8 +77,35 @@ class _OsaScreenState extends State<OsaScreen> with SafeSetState<OsaScreen> {
     }
   }
 
-  void _open(Widget screen) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  /// Waktu layar ini dibuka: dipakai untuk menandai tugas yang sudah dikerjakan.
+  final _openedAt = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+  final Set<String> _doneMore = {};
+
+  Future<void> _open(String key, String table, Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    // Tanda selesai dari data nyata: ada catatan baru untuk toko ini?
+    try {
+      final rows = await supabase
+          .from(table)
+          .select('id')
+          .eq('employee_id', supabase.auth.currentUser!.id)
+          .eq('store_id', widget.storeId)
+          .gte('created_at', _openedAt.toIso8601String())
+          .limit(1);
+      if ((rows as List).isNotEmpty) setState(() => _doneMore.add(key));
+    } catch (_) {}
+  }
+
+  /// Kembali tanpa menekan Selesai: tanyakan dulu, supaya kunjungan tidak
+  /// tertinggal terbuka tanpa jam selesai.
+  Future<void> _confirmLeave() async {
+    final finish = await confirmDialog(context,
+        title: 'Kunjungan belum selesai',
+        message: 'Ketuk Selesai kunjungan supaya kunjungan ini tercatat lengkap.',
+        yes: 'Selesaikan sekarang',
+        no: 'Tetap di sini');
+    if (finish) await _finish();
+  }
 
   final Map<String, bool> _saving = {};
   final Map<String, bool> _saved = {};
@@ -121,7 +148,12 @@ class _OsaScreenState extends State<OsaScreen> with SafeSetState<OsaScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_finishing) _confirmLeave();
+      },
+      child: Scaffold(
       appBar: AppBar(
           title: Text(widget.storeName.isEmpty ? 'Di toko' : widget.storeName),
           actions: const [HelpButton(HelpTopic.osa)],
@@ -207,28 +239,38 @@ class _OsaScreenState extends State<OsaScreen> with SafeSetState<OsaScreen> {
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              _MoreChip(
-                icon: Icons.auto_awesome_outlined,
-                label: 'Cek rak dengan AI',
-                onTap: () => _open(ShelfCheckScreen(initialStoreId: widget.storeId)),
-              ),
-              _MoreChip(
-                icon: Icons.campaign_outlined,
-                label: 'Foto kampanye',
-                onTap: () => _open(ExecutionFormScreen(initialStoreId: widget.storeId)),
-              ),
-              _MoreChip(
-                icon: Icons.point_of_sale,
-                label: 'Catat penjualan',
-                onTap: () => _open(SalesEntryScreen(initialStoreId: widget.storeId)),
-              ),
-              _MoreChip(
-                icon: Icons.sell_outlined,
-                label: 'Catat harga',
-                onTap: () => _open(PricingScreen(initialStoreId: widget.storeId)),
-              ),
-            ]),
+            _MoreRow(
+              icon: Icons.auto_awesome_outlined,
+              label: 'Cek rak dengan AI',
+              hint: 'Foto satu lorong rak, AI memberi saran restok',
+              done: _doneMore.contains('shelf'),
+              onTap: () => _open('shelf', 'shelf_checks',
+                  ShelfCheckScreen(initialStoreId: widget.storeId, fromVisit: true)),
+            ),
+            _MoreRow(
+              icon: Icons.campaign_outlined,
+              label: 'Foto kampanye',
+              hint: 'Foto poster dan materi promosi di toko',
+              done: _doneMore.contains('campaign'),
+              onTap: () => _open('campaign', 'execution_reports',
+                  ExecutionFormScreen(initialStoreId: widget.storeId)),
+            ),
+            _MoreRow(
+              icon: Icons.point_of_sale,
+              label: 'Catat penjualan',
+              hint: 'Jumlah terjual per produk',
+              done: _doneMore.contains('sales'),
+              onTap: () => _open('sales', 'sales_reports',
+                  SalesEntryScreen(initialStoreId: widget.storeId)),
+            ),
+            _MoreRow(
+              icon: Icons.sell_outlined,
+              label: 'Catat harga',
+              hint: 'Harga di rak dan promo',
+              done: _doneMore.contains('price'),
+              onTap: () => _open('price', 'price_reports',
+                  PricingScreen(initialStoreId: widget.storeId)),
+            ),
             const SizedBox(height: 20),
             Text('3. Selesai',
                 style: Theme.of(context)
@@ -270,20 +312,43 @@ class _OsaScreenState extends State<OsaScreen> with SafeSetState<OsaScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }
 
-class _MoreChip extends StatelessWidget {
-  const _MoreChip({required this.icon, required this.label, required this.onTap});
+class _MoreRow extends StatelessWidget {
+  const _MoreRow({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.done,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
+  final String hint;
+  final bool done;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ActionChip(
-        avatar: Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-        label: Text(label),
-        onPressed: onTap,
-      );
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: ListTile(
+        leading: Icon(done ? Icons.check_circle : icon,
+            color: done ? cs.primary : cs.outline),
+        title: Text(label),
+        subtitle: Text(done ? 'Sudah dicatat' : hint),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
 }

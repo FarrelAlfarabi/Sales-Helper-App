@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../../core/help.dart';
 import 'package:geolocator/geolocator.dart';
@@ -129,7 +130,12 @@ class _ClockInScreenState extends State<ClockInScreen> with SafeSetState<ClockIn
       });
 
       await _loadOpenRecord();
-      if (mounted) showToast(context, 'Absen masuk tercatat.');
+      if (mounted) {
+        showToast(context,
+            'Absen masuk tercatat pukul ${DateFormat('HH.mm', 'id').format(DateTime.now())}.');
+        // Kembali ke Hari ini: langkah berikutnya ada di sana.
+        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      }
     } catch (e) {
       setState(() => _error = friendlyError(e));
     } finally {
@@ -161,7 +167,12 @@ class _ClockInScreenState extends State<ClockInScreen> with SafeSetState<ClockIn
       }).eq('id', _openRecord!['id']);
 
       await _loadOpenRecord();
-      if (mounted) showToast(context, 'Absen pulang tercatat.');
+      if (mounted) {
+        showToast(context,
+            'Absen pulang tercatat pukul ${DateFormat('HH.mm', 'id').format(DateTime.now())}.');
+        // Kembali ke Hari ini: langkah berikutnya ada di sana.
+        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      }
     } catch (e) {
       setState(() => _error = friendlyError(e));
     } finally {

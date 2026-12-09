@@ -54,7 +54,7 @@ class _LandingScreenState extends State<LandingScreen>
     final pilihan = _pilihan;
     if (pilihan != null) {
       return LoginScreen(
-        roleLabel: pilihan == _Pilihan.admin ? 'Admin' : 'Salesman',
+        roleLabel: pilihan == _Pilihan.admin ? 'Admin' : 'Sales',
         onBack: () => setState(() => _pilihan = null),
       );
     }
@@ -95,16 +95,16 @@ class _LandingScreenState extends State<LandingScreen>
                   _KartuPeran(
                     icon: Icons.admin_panel_settings_outlined,
                     judul: 'Admin',
-                    keterangan: 'Kelola tim, pantau absensi, kunjungan, '
-                        'dan laporan penjualan.',
+                    keterangan: 'Untuk manajer dan admin. Lihat dasbor tim, '
+                        'setujui izin, kelola karyawan dan toko.',
                     onTap: _memuat ? null : () => _pilih(_Pilihan.admin),
                   ),
                   const SizedBox(height: 16),
                   _KartuPeran(
                     icon: Icons.storefront_outlined,
-                    judul: 'Salesman / Karyawan',
-                    keterangan: 'Absen, kunjungi toko, catat penjualan, '
-                        'dan kirim laporan harian.',
+                    judul: 'Sales',
+                    keterangan: 'Untuk sales di lapangan. Absen masuk, '
+                        'kunjungi toko, catat penjualan dan harga.',
                     onTap: _memuat ? null : () => _pilih(_Pilihan.salesman),
                   ),
                   if (_memuat) ...[

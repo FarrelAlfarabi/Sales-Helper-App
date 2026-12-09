@@ -79,7 +79,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> with Sa
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.mine ? 'Laporan Kehadiran' : 'Laporan Absensi'),
+        title: Text(widget.mine ? 'Riwayat absensi' : 'Laporan absensi'),
         actions: [
           if (_range != null)
             IconButton(
@@ -199,7 +199,7 @@ class PresenceDetailScreen extends StatelessWidget {
         ? 'Belum'
         : DateFormat('dd-MM-yyyy HH:mm').format(DateTime.parse(iso).toLocal());
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Kehadiran')),
+      appBar: AppBar(title: const Text('Detail absensi')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -157,15 +157,6 @@ class _LoginScreenState extends State<LoginScreen> with SafeSetState<LoginScreen
                         : const Text('Masuk'),
                   ),
                   const SizedBox(height: 12),
-                  if (widget.roleLabel != null) ...[
-                    Text(
-                      'Akses mengikuti akun Anda, bukan pilihan di halaman sebelumnya.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 4),
-                  ],
                   Text(
                     'Lupa kata sandi? Hubungi admin untuk mengatur ulang.',
                     textAlign: TextAlign.center,

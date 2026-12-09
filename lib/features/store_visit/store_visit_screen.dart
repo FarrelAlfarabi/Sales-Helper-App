@@ -125,6 +125,29 @@ class _StoreVisitScreenState extends State<StoreVisitScreen> with SafeSetState<S
             const LocationSettings(accuracy: LocationAccuracy.high),
       );
 
+      // Cek zona SEBELUM foto: sales tahu dulu, bukan setelah terkirim.
+      final store = _assignedStores.firstWhere(
+          (s) => s['id'] == _selectedStoreId,
+          orElse: () => <String, dynamic>{});
+      final dist = distanceToStore(position, store);
+      final radius = (store['geofence_radius_meters'] as num?)?.toDouble() ?? 100;
+      if (dist != null && dist > radius && mounted) {
+        final go = await confirmDialog(
+          context,
+          title: 'Kamu di luar zona toko',
+          message:
+              'Kamu berada ${fmtDistance(dist)} dari ${store['name']}. Batas zona ${radius.toStringAsFixed(0)} m.\n\n'
+              'Sebaiknya mendekat ke toko dulu. Jika tetap check-in, kunjungan ini ditandai "Luar zona" di laporan manajer.',
+          yes: 'Tetap check-in',
+          no: 'Batal',
+        );
+        if (!go) {
+          setState(() => _error =
+              'Check-in dibatalkan. Mendekatlah ke toko, lalu ketuk Foto toko dan check-in lagi.');
+          return;
+        }
+      }
+
       final photo = await PhotoCapture.capture(source: ImageSource.camera);
       if (photo == null) throw Exception('Foto toko wajib diisi.');
 
@@ -184,7 +207,7 @@ class _StoreVisitScreenState extends State<StoreVisitScreen> with SafeSetState<S
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text('Kunjungan Toko'),
+          title: const Text('Kunjungan toko'),
           actions: const [HelpButton(HelpTopic.storeVisit)],
         bottom: const HelpBar(HelpTopic.storeVisit),
       ),
@@ -223,6 +246,12 @@ class _StoreVisitScreenState extends State<StoreVisitScreen> with SafeSetState<S
                           child: Text('Dipilih otomatis: toko terdekat dari lokasimu.',
                               style: Theme.of(context).textTheme.bodySmall),
                         ),
+                      _ZoneHint(
+                        store: _assignedStores.firstWhere(
+                            (s) => s['id'] == _selectedStoreId,
+                            orElse: () => <String, dynamic>{}),
+                        pos: _pos,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         'Langkahnya: ambil foto depan toko, lokasi dicatat otomatis, lalu isi foto rak.',
@@ -272,6 +301,45 @@ class _EmptyState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Status zona toko yang dipilih, dihitung dari lokasi sekarang.
+class _ZoneHint extends StatelessWidget {
+  const _ZoneHint({required this.store, required this.pos});
+
+  final Map<String, dynamic> store;
+  final Position? pos;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = distanceToStore(pos, store);
+    if (store.isEmpty || d == null) return const SizedBox.shrink();
+    final r = (store['geofence_radius_meters'] as num?)?.toDouble() ?? 100;
+    final inside = d <= r;
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: inside ? cs.primaryContainer : const Color(0xFFFDE7D3),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(children: [
+        Icon(inside ? Icons.check_circle : Icons.warning_amber_rounded,
+            color: inside ? cs.primary : const Color(0xFF9A4A05)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            inside
+                ? 'Kamu di dalam zona toko (${fmtDistance(d)}). Siap check-in.'
+                : 'Kamu ${fmtDistance(d)} dari toko, di luar zona (batas ${r.toStringAsFixed(0)} m). Mendekatlah dulu.',
+            style: TextStyle(color: inside ? cs.onPrimaryContainer : const Color(0xFF5A2B03)),
+          ),
+        ),
+      ]),
     );
   }
 }

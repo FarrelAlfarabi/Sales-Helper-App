@@ -186,6 +186,9 @@ class DemoData {
         final rep = fieldReps[ri];
         // Satu sales libur di hari tertentu supaya laporan tidak seragam.
         if ((day + ri) % 7 == 3) continue;
+        // Dewi (akun Sales demo) memulai hari dari awal: belum absen masuk,
+        // belum ada kunjungan. Demo selalu dibuka di langkah pertama.
+        if (day == 0 && ri == 0) continue;
         final late = (day * 3 + ri) % 5 == 0;
         final inAt = at(day, late ? 8 : 7, late ? 20 + ri : 30 + ri * 3);
         final today = day == 0;
