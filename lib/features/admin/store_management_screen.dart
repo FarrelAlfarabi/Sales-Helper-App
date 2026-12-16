@@ -102,7 +102,7 @@ class _StoreManagementScreenState extends State<StoreManagementScreen> with Safe
                       child: ListTile(
                         title: Text('${s['name']} (${s['code']})'),
                         subtitle: Text(
-                          '${s['address'] ?? 'No address'}\n'
+                          '${s['address'] ?? 'Tanpa alamat'}\n'
                           'Radius zona: ${s['geofence_radius_meters']} m'
                           '${s['is_active'] == false ? ' · Nonaktif' : ''}',
                         ),

@@ -11,9 +11,12 @@ import '../../core/zone_map.dart';
 /// history (field rep view); false shows everyone (manager/admin, RLS decides).
 /// Has a date-range filter; still capped at 200 rows, no pagination.
 class AttendanceReportScreen extends StatefulWidget {
-  const AttendanceReportScreen({super.key, this.mine = false});
+  const AttendanceReportScreen({super.key, this.mine = false, this.todayOnly = false});
 
   final bool mine;
+
+  /// Dibuka dari Dasbor: langsung terfilter ke hari ini.
+  final bool todayOnly;
 
   @override
   State<AttendanceReportScreen> createState() => _AttendanceReportScreenState();
@@ -28,6 +31,11 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> with Sa
   @override
   void initState() {
     super.initState();
+    if (widget.todayOnly) {
+      final n = DateTime.now();
+      final d = DateTime(n.year, n.month, n.day);
+      _range = DateTimeRange(start: d, end: d);
+    }
     _load();
   }
 

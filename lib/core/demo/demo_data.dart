@@ -218,7 +218,10 @@ class DemoData {
         for (final si in storeIdxs) {
           if (today && hour > 12) break;
           final s = stores[si];
-          final inside = _rnd.nextInt(10) > 1;
+          // Satu kunjungan hari ini sengaja di luar zona supaya Dasbor
+          // menunjukkan contoh masalah yang perlu ditindaklanjuti.
+          final roll = _rnd.nextInt(10);
+          final inside = (today && ri == 1 && hour == 9) ? false : roll > 1;
           final dist = inside ? 8 + _rnd.nextInt(60) : 140 + _rnd.nextInt(200);
           final started = at(day, hour, 5 + _rnd.nextInt(40));
           final restock = _rnd.nextInt(5) == 0;
@@ -300,7 +303,8 @@ class DemoData {
 
     // Cek Rak (hasil analisis foto). Tiap foto punya analisis yang cocok
     // dengan isi fotonya (web/demo/demo-rak-*.jpg).
-    const shelfVariants = ['anlene', 'kosong', 'pesaing', 'sachet', 'anlene', 'kosong'];
+    // Hari ini (i = 0) memakai rak kosong supaya Dasbor menunjukkan masalah.
+    const shelfVariants = ['kosong', 'anlene', 'pesaing', 'sachet', 'kosong', 'anlene'];
     for (var i = 0; i < shelfVariants.length; i++) {
       final v = shelfVariants[i];
       // Foto renteng sachet diambil di warung (Toko Sumber Rejeki, toko Dewi).
@@ -318,17 +322,17 @@ class DemoData {
         'summary': analysis['summary'],
         'analysis': analysis,
         'model': 'demo',
-        'created_at': isoUtc(at(i, 11, 30)),
+        'created_at': isoUtc(at(i, i == 0 ? 9 : 11, i == 0 ? 40 : 30)),
       };
       t('shelf_checks').add(check);
-      if (i == 1 || i == 3) {
+      if (i == 2 || i == 3) {
         t('shelf_check_actions').add({
           'id': uuid(),
           'shelf_check_id': check['id'],
           'employee_id': rep['id'],
           'actions': ['filled_gap', 'rearranged'],
-          'note': i == 1
-              ? 'Anlene Actifit diisi ulang dari gudang belakang, 8 kotak. Label harga dipasang.'
+          'note': i == 2
+              ? 'Produk Anlene dirapikan ke depan dan label harga dipasang.'
               : 'Renteng Anlene dipindah ke depan, sejajar dengan Entrasol.',
           'created_at': isoUtc(at(i, 12, 0)),
           'updated_at': isoUtc(at(i, 12, 0)),

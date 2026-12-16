@@ -39,7 +39,7 @@ void _go(BuildContext context, Widget Function() open) =>
 class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<DashboardScreen> {
   bool _loading = true;
   String? _error;
-  int _present = 0, _visits = 0, _outside = 0, _gaps = 0, _pending = 0;
+  int _present = 0, _reps = 0, _visits = 0, _outside = 0, _gaps = 0, _pending = 0;
   List<Map<String, dynamic>> _recent = [];
   List<Map<String, dynamic>> _shelf = [];
   final List<_Attn> _attn = [];
@@ -59,7 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
       final now = DateTime.now();
       final start = DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
       final res = await Future.wait<dynamic>([
-        supabase.from('attendance_records').select('id').gte('clock_in_at', start),
+        supabase.from('attendance_records').select('id, employee_id').gte('clock_in_at', start),
         supabase
             .from('store_visits')
             .select(
@@ -77,11 +77,16 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
             .select('id, start_date, created_at')
             .eq('status', 'pending')
             .order('created_at'),
+        supabase.from('profiles').select('id, full_name').eq('role', 'field_rep').eq('is_active', true),
       ]);
       final att = List<Map<String, dynamic>>.from(res[0] as List);
       final visits = List<Map<String, dynamic>>.from(res[1] as List);
       final shelf = List<Map<String, dynamic>>.from(res[2] as List);
       final leave = List<Map<String, dynamic>>.from(res[3] as List);
+      final reps = List<Map<String, dynamic>>.from(res[4] as List);
+      final inIds = att.map((a) => a['employee_id']).toSet();
+      final repsIn = reps.where((r) => inIds.contains(r['id'])).length;
+      final notIn = reps.where((r) => !inIds.contains(r['id'])).map((r) => '${r['full_name'] ?? ''}').toList();
 
       bool today(dynamic iso) {
         final d = DateTime.tryParse('$iso')?.toLocal();
@@ -99,6 +104,11 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
       }
 
       final attn = <_Attn>[];
+      if (notIn.isNotEmpty) {
+        final names = notIn.take(4).join(', ') + (notIn.length > 4 ? ', dan ${notIn.length - 4} lainnya' : '');
+        attn.add(_Attn('${notIn.length} sales belum absen masuk hari ini', '$names. Ketuk untuk melihat absensi hari ini.',
+            warn: true, open: () => const AttendanceReportScreen(todayOnly: true)));
+      }
       for (final s in shelf.take(8)) {
         final a = (s['analysis'] as Map?) ?? const {};
         final acts = a['key_actions'];
@@ -122,11 +132,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
         final store = (v['stores'] as Map?)?['name'] ?? 'toko';
         final d = (v['distance_from_store_meters'] as num?)?.round();
         attn.add(_Attn('$who check-in di luar zona', d == null ? 'di $store' : '$d m dari $store',
-            warn: true, open: () => const StoreVisitReportScreen()));
+            warn: true, open: () => const StoreVisitReportScreen(todayOnly: true, outsideOnly: true)));
       }
 
       setState(() {
-        _present = att.length;
+        _present = repsIn;
+        _reps = reps.length;
         _visits = vToday.length;
         _outside = outToday.length;
         _gaps = gaps;
@@ -171,16 +182,18 @@ class _DashboardScreenState extends State<DashboardScreen> with SafeSetState<Das
                     LayoutBuilder(builder: (context, c) {
                       final cols = c.maxWidth >= 720 ? 5 : (c.maxWidth >= 420 ? 3 : 2);
                       final w = (c.maxWidth - 8 * (cols - 1)) / cols;
-                      Widget tile(String label, int n, Widget Function() open) => SizedBox(
+                      Widget tile(String label, String v, Widget Function() open) => SizedBox(
                             width: w,
-                            child: _Tile(label: label, value: '$n', onTap: () => _go(context, open)),
+                            child: _Tile(label: label, value: v, onTap: () => _go(context, open)),
                           );
                       return Wrap(spacing: 8, runSpacing: 8, children: [
-                        tile('Sudah absen masuk', _present, () => const AttendanceReportScreen()),
-                        tile('Kunjungan hari ini', _visits, () => const StoreVisitReportScreen()),
-                        tile('Di luar zona', _outside, () => const StoreVisitReportScreen()),
-                        tile('Rak kosong', _gaps, () => const ShelfCheckReportScreen()),
-                        tile('Izin dan cuti menunggu', _pending, () => const LeaveReviewScreen()),
+                        tile('Sales sudah absen masuk', '$_present dari $_reps',
+                            () => const AttendanceReportScreen(todayOnly: true)),
+                        tile('Kunjungan hari ini', '$_visits', () => const StoreVisitReportScreen(todayOnly: true)),
+                        tile('Kunjungan di luar zona hari ini', '$_outside',
+                            () => const StoreVisitReportScreen(todayOnly: true, outsideOnly: true)),
+                        tile('Rak kosong ditemukan hari ini', '$_gaps', () => const ShelfCheckReportScreen()),
+                        tile('Izin dan cuti menunggu', '$_pending', () => const LeaveReviewScreen()),
                       ]);
                     }),
                     const SizedBox(height: 24),
@@ -416,7 +429,11 @@ class _VisitTable extends StatelessWidget {
                 Text(
                     () {
                       final d = DateTime.tryParse('${rows[i]['visit_started_at']}')?.toLocal();
-                      return d == null ? '-' : DateFormat('HH:mm').format(d);
+                      if (d == null) return '-';
+                      final n = DateTime.now();
+                      final isToday = d.year == n.year && d.month == n.month && d.day == n.day;
+                      // Kunjungan kemarin diberi tanggal supaya tidak terbaca sebagai hari ini.
+                      return isToday ? DateFormat('HH.mm', 'id').format(d) : DateFormat('d MMM, HH.mm', 'id').format(d);
                     }(),
                     style: t.bodyMedium),
                 2),

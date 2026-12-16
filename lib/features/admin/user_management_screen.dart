@@ -82,8 +82,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> with SafeSetState
     } on FunctionException catch (e) {
       final details = e.details;
       final message = details is Map ? details['error'] : e.reasonPhrase;
-      setState(() =>
-          _error = message?.toString() ?? 'Permintaan gagal (${e.status}).');
+      setState(() => _error = adminErrorText(message?.toString(), e.status));
     } catch (e) {
       setState(() => _error = friendlyError(e));
     } finally {
@@ -217,13 +216,16 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     try {
       final res = await supabase.functions.invoke('admin-manage-user', body: body);
       final data = res.data;
-      if (data is Map && data['error'] != null) throw Exception(data['error']);
+      if (data is Map && data['error'] != null) {
+        if (mounted) showToast(context, adminErrorText('${data['error']}', null));
+        return false;
+      }
       if (mounted) showToast(context, done);
       await _load();
       return true;
     } on FunctionException catch (e) {
       final d = e.details;
-      if (mounted) showToast(context, '${d is Map ? d['error'] : 'Gagal (${e.status}).'}');
+      if (mounted) showToast(context, adminErrorText(d is Map ? d['error']?.toString() : null, e.status));
     } catch (e) {
       if (mounted) showToast(context, friendlyError(e));
     }
@@ -371,4 +373,22 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             ),
     );
   }
+}
+
+/// Pesan error dari fungsi admin (sebagian berbahasa Inggris) dalam bahasa Indonesia.
+String adminErrorText(String? raw, int? status) {
+  final m = (raw ?? '').toLowerCase();
+  if (m.contains('already') && (m.contains('registered') || m.contains('exists'))) {
+    return 'Email ini sudah dipakai akun lain.';
+  }
+  if (m.contains('password') && m.contains('8')) return 'Kata sandi minimal 8 karakter.';
+  if (m.contains('are required') || m.contains('is required')) return 'Lengkapi semua kolom dulu.';
+  if (m.contains('not authorized') || status == 403) return 'Akunmu tidak punya izin untuk ini.';
+  if (m.contains('invalid session') || m.contains('authorization') || status == 401) {
+    return 'Sesi habis. Silakan keluar lalu masuk lagi.';
+  }
+  if (m.contains('invalid') && m.contains('email')) return 'Format email tidak benar.';
+  const indo = ['tidak', 'kata sandi', 'peran', 'akun', 'sudah'];
+  if (raw != null && indo.any(m.contains)) return raw; // sudah berbahasa Indonesia
+  return 'Permintaan gagal. Coba lagi atau hubungi admin.';
 }
