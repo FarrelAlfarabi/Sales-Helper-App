@@ -49,7 +49,7 @@ const _contents = <HelpTopic, HelpContent>{
     what:
         'Zonein membantu tim lapangan mencatat absensi, kunjungan toko, penjualan, harga, dan cuti, lalu membantu manajer membaca hasilnya.',
     who:
-        'Sales lapangan memakai menu "Pekerjaanmu". Manajer dan admin juga melihat "Alat Manajer". Menu "Admin" hanya muncul untuk akun admin utama.',
+        'Sales memakai halaman "Hari ini" di HP. Manajer dan admin memakai "Dasbor" dan menu laporan. Menu "Karyawan" hanya muncul untuk akun admin.',
     steps: [
       'Sales: absen masuk di awal hari, kunjungi toko yang ditugaskan, isi rak, penjualan, dan harga, lalu absen pulang.',
       'Manajer: tugaskan toko ke sales, tinjau cuti, dan lihat laporan.',
@@ -74,7 +74,9 @@ const _contents = <HelpTopic, HelpContent>{
       'GPS harus aktif dan izin lokasi harus diberikan. Tanpa itu absen ditolak.',
       'Selfie wajib untuk absen masuk dan absen pulang.',
       'Selama belum absen pulang, tombol tetap "Absen Pulang". Tidak bisa absen masuk dua kali berturut-turut lewat aplikasi.',
-      'Waktu masuk dicatat oleh server. Waktu pulang diambil dari jam perangkatmu.',
+      'Jam masuk dan jam pulang dicatat oleh server, bukan dari jam HP.',
+      'Lokasi absen dicatat sebagai bukti untuk manajer. Absen tetap bisa dilakukan dari mana saja.',
+      'Jika lupa absen pulang, absen tetap terbuka sampai kamu menekan "Absen Pulang".',
       'Akurasi GPS ikut disimpan agar manajer bisa menilai seberapa bisa dipercaya lokasinya.',
     ],
     notEnforced: [
@@ -96,6 +98,7 @@ const _contents = <HelpTopic, HelpContent>{
     rules: [
       'Jarak ke toko dihitung otomatis oleh server dari lokasimu dan titik toko. Kamu tidak bisa mengisinya sendiri.',
       'Jika jarakmu lebih jauh dari radius toko (bawaan 100 meter, bisa diubah per toko), kunjungan tetap tersimpan tetapi ditandai "di luar zona" di laporan manajer.',
+      'Setelah mengisi rak, tekan "Selesai kunjungan" supaya kunjungan tercatat lengkap.',
       'GPS dan foto toko wajib.',
     ],
     notEnforced: [
@@ -111,9 +114,9 @@ const _contents = <HelpTopic, HelpContent>{
     steps: [
       'Ketuk salah satu lokasi pajang, lalu foto kondisi display.',
       'Status berubah menjadi "Tersimpan" setelah foto terkirim.',
-      'Tekan "Selesai" setelah semua lokasi yang ada difoto.',
+      'Tekan "Selesai kunjungan" setelah semua lokasi yang ada difoto.',
     ],
-    rules: ['Foto terkait ke kunjungan yang baru kamu buat dan bisa dilihat manajer.'],
+    rules: ['Foto terkait ke kunjungan yang baru kamu buat dan bisa dilihat manajer.', 'Foto semua lokasi yang ada di toko itu. Lokasi yang tidak ada boleh dilewati.'],
     notEnforced: ['Tidak wajib memotret ketiga lokasi. Aplikasi tidak mengecek kelengkapannya.'],
   ),
   HelpTopic.shelfCheck: HelpContent(
@@ -126,7 +129,7 @@ const _contents = <HelpTopic, HelpContent>{
       'Di hasil, centang tindakan yang sudah kamu kerjakan di rak (menata ulang, menaruh produk baru, memasang promo, dll) lalu tekan "Simpan catatan".',
     ],
     rules: [
-      'Hasil adalah perkiraan AI dari satu foto. Foto buram, gelap, atau terpotong membuat hasil kurang akurat.',
+      'Hasil adalah perkiraan AI dari satu foto, jadi anggap sebagai saran. Foto buram, gelap, atau terpotong membuat hasil kurang akurat.',
       'Hasil disimpan dan bisa dilihat manajer di Dasbor.',
       'Catatan tindakanmu bisa dilihat manajer di Dasbor dan Laporan Cek Rak. Kamu bisa mengubahnya lagi lewat riwayat Cek terbaru.',
     ],
@@ -144,7 +147,7 @@ const _contents = <HelpTopic, HelpContent>{
     rules: ['Hanya jumlah unit yang dicatat, belum nilai uang.', 'Data yang sudah tersimpan tidak bisa diubah dari aplikasi.'],
   ),
   HelpTopic.leave: HelpContent(
-    title: 'Cuti',
+    title: 'Izin dan cuti',
     what: 'Mengajukan sakit, izin, libur, atau cuti, dan melihat statusnya.',
     who: 'Semua karyawan.',
     steps: [
@@ -152,7 +155,7 @@ const _contents = <HelpTopic, HelpContent>{
       'Status awal "menunggu". Manajer atau admin akan menyetujui atau menolak.',
       'Pengajuan yang masih menunggu bisa kamu batalkan.',
     ],
-    rules: ['Tanggal selesai tidak boleh sebelum tanggal mulai.'],
+    rules: ['Tanggal selesai tidak boleh sebelum tanggal mulai.', 'Status pengajuan bisa dilihat di layar ini setelah ditinjau manajer.'],
     notEnforced: [
       'Cuti yang disetujui tidak mengunci absensi dan tidak mengurangi jatah cuti. Belum ada hitungan jatah cuti.',
     ],
@@ -169,14 +172,14 @@ const _contents = <HelpTopic, HelpContent>{
     rules: ['Harga tidak boleh negatif.', 'Laporan harga bisa dilihat manajer di Penjualan dan harga.'],
   ),
   HelpTopic.myAttendance: HelpContent(
-    title: 'Laporan Kehadiran',
+    title: 'Riwayat absensi',
     what: 'Riwayat absensimu: jam masuk, jam pulang, foto, dan lokasi.',
     who: 'Semua karyawan melihat riwayatnya sendiri.',
     steps: ['Gunakan ikon filter untuk memilih rentang tanggal.', 'Ketuk satu baris untuk melihat foto dan lokasi.'],
     rules: ['Menampilkan paling banyak 200 catatan terbaru.'],
   ),
   HelpTopic.summary: HelpContent(
-    title: 'Ringkasan Aktivitas',
+    title: 'Ringkasan bulan ini',
     what: 'Ringkasan bulan ini: jumlah absen, kunjungan toko (di dalam dan di luar zona), dan cuti yang menunggu.',
     who: 'Semua karyawan, hanya data milikmu sendiri.',
     steps: ['Buka layar ini kapan saja untuk melihat angka bulan berjalan.'],
@@ -192,13 +195,13 @@ const _contents = <HelpTopic, HelpContent>{
       'Baca "Tindakan": tiap tindakan menyebut siapa yang melakukan (sales atau manajer) dan alasannya.',
     ],
     rules: [
-      'Setiap pembuatan wawasan memakai kredit AI. Kartu "Perkiraan sisa kredit AI" menunjukkan perkiraan dari anggaran \$5.',
+      'Setiap pembuatan wawasan memakai kredit AI. Kartu "Perkiraan sisa kredit AI" menunjukkan perkiraan sisa anggaran, bukan saldo resmi.',
       'AI hanya melihat data yang sudah diisi tim. Jika datanya sedikit, AI akan menyebutnya di "Kekurangan data".',
     ],
     notEnforced: ['Angka sisa kredit hanyalah perkiraan, bukan saldo resmi dari penyedia AI.'],
   ),
   HelpTopic.stores: HelpContent(
-    title: 'Kelola Toko',
+    title: 'Toko',
     what: 'Menambah dan mengubah daftar toko beserta titik lokasi dan radius zonanya.',
     who: 'Manajer dan admin.',
     steps: [
@@ -211,7 +214,7 @@ const _contents = <HelpTopic, HelpContent>{
     ],
   ),
   HelpTopic.assignments: HelpContent(
-    title: 'Penugasan Toko',
+    title: 'Penugasan toko',
     what: 'Menentukan sales mana yang mengunjungi toko mana.',
     who: 'Manajer dan admin.',
     steps: [
@@ -221,14 +224,14 @@ const _contents = <HelpTopic, HelpContent>{
     rules: ['Sales hanya bisa melakukan kunjungan, input penjualan, dan lapor harga di toko yang ditugaskan kepadanya.'],
   ),
   HelpTopic.leaveReview: HelpContent(
-    title: 'Tinjau Pengajuan Cuti',
+    title: 'Izin dan cuti tim',
     what: 'Menyetujui atau menolak pengajuan cuti karyawan.',
     who: 'Manajer dan admin.',
     steps: ['Buka pengajuan yang menunggu, baca alasan dan tanggal, lalu setujui atau tolak.'],
-    rules: ['Semua manajer dan admin bisa meninjau pengajuan siapa pun. Belum ada atasan khusus per karyawan.'],
+    rules: ['Semua manajer dan admin bisa meninjau pengajuan siapa pun.'],
   ),
   HelpTopic.attendanceAll: HelpContent(
-    title: 'Laporan Absensi',
+    title: 'Laporan absensi',
     what: 'Melihat absensi semua karyawan: jam masuk, jam pulang, selfie, lokasi, dan akurasi GPS.',
     who: 'Manajer dan admin.',
     steps: ['Pilih rentang tanggal dengan ikon filter.', 'Ketuk satu baris untuk melihat selfie dan lokasi.'],
@@ -239,7 +242,7 @@ const _contents = <HelpTopic, HelpContent>{
     notEnforced: ['Tidak ada kolom "terlambat" karena aplikasi tidak punya aturan jam kerja.'],
   ),
   HelpTopic.visitReport: HelpContent(
-    title: 'Laporan Kunjungan Toko',
+    title: 'Laporan kunjungan',
     what: 'Melihat semua kunjungan sales ke toko, jaraknya dari toko, dan apakah di dalam zona.',
     who: 'Manajer dan admin.',
     steps: ['Cari kunjungan yang ditandai di luar zona.', 'Buka peta zona untuk melihat posisi sales terhadap radius toko.'],
@@ -249,7 +252,7 @@ const _contents = <HelpTopic, HelpContent>{
   HelpTopic.addUser: HelpContent(
     title: 'Karyawan',
     what: 'Daftar semua akun karyawan. Dari sini admin menambah akun, mengubah peran, mengatur ulang kata sandi, dan menonaktifkan akun.',
-    who: 'Hanya akun admin utama.',
+    who: 'Hanya akun admin.',
     steps: [
       'Ketuk Tambah karyawan, isi nama, email, kata sandi sementara, dan peran (Sales, Manajer, Admin).',
       'Berikan email dan kata sandi sementara kepada orangnya. Ia bisa menggantinya lewat menu Akun, Ganti kata sandi.',
@@ -291,7 +294,7 @@ const _quick = <HelpTopic, String>{
   HelpTopic.guide: 'Buka menu sesuai tugasmu. Ketuk ? di layar mana pun untuk penjelasan.',
   HelpTopic.attendance: 'Ketuk Absen Masuk lalu selfie. Pulang kerja, ketuk Absen Pulang lalu selfie.',
   HelpTopic.storeVisit: 'Pilih toko, ketuk check-in, foto tampak toko. Lalu foto tiap display.',
-  HelpTopic.osa: 'Ketuk tiap lokasi pajang, foto displaynya, lalu ketuk Selesai.',
+  HelpTopic.osa: 'Ketuk tiap lokasi pajang, foto displaynya, lalu ketuk Selesai kunjungan.',
   HelpTopic.shelfCheck: 'Pilih toko, foto satu lorong rak. AI memberi daftar yang perlu direstok.',
   HelpTopic.sales: 'Isi jumlah terjual di samping tiap produk, lalu ketuk Simpan semua.',
   HelpTopic.leave: 'Pilih jenis dan tanggal, tulis alasan, kirim. Tunggu manajer menyetujui.',
@@ -407,7 +410,6 @@ Future<void> showHelpSheet(BuildContext context, HelpTopic topic) {
             section('Siapa yang memakai', [c.who]),
             section('Langkah', c.steps),
             section('Aturan yang berlaku', c.rules),
-            section('Belum ada / tidak dicek', c.notEnforced, dot: cs.error),
           ],
         ),
       );

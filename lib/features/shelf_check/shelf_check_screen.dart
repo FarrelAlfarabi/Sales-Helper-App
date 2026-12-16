@@ -194,7 +194,7 @@ class _ShelfCheckScreenState extends State<ShelfCheckScreen> with SafeSetState<S
                         title:
                             Text('${(h['stores'] as Map?)?['name'] ?? 'Toko'}'),
                         subtitle: Text(
-                          '${DateFormat('dd MMM HH:mm').format(DateTime.parse(h['created_at']).toLocal())}'
+                          '${fmtDateTime(h['created_at'])}'
                           '${h['summary'] != null ? '\n${h['summary']}' : ''}'
                           '${_actionCount(h) > 0 ? '\n${_actionCount(h)} tindakan dicatat' : '\nBelum ada catatan tindakan'}',
                           maxLines: 4,
@@ -369,7 +369,7 @@ class ShelfResultScreen extends StatelessWidget {
                 child: ListTile(
                   title: Text('${g['location'] ?? ''}'),
                   subtitle: Text(
-                      '${g['description'] ?? ''}${g['likely_product'] != null ? '\nLikely: ${g['likely_product']}' : ''}'),
+                      '${g['description'] ?? ''}${g['likely_product'] != null ? '\nKemungkinan: ${g['likely_product']}' : ''}'),
                 ),
               ),
           ],
@@ -381,7 +381,7 @@ class ShelfResultScreen extends StatelessWidget {
                   title: Text('${c['brand'] ?? ''}'),
                   subtitle: Text('${c['note'] ?? ''}'),
                   trailing: Text(
-                      '${c['facings'] ?? '-'} facings\n${pct(c['share_pct'])}',
+                      '${c['facings'] ?? '-'} facing\n${pct(c['share_pct'])}',
                       textAlign: TextAlign.end),
                 ),
               ),
@@ -468,7 +468,7 @@ class _ProductTile extends StatelessWidget {
       if (p['share_pct'] != null)
         '${(p['share_pct'] as num).round()}% dari rak',
       if (p['shelf_row'] != null && p['shelf_row'] != 'unknown')
-        '${p['shelf_row']} rak',
+        'rak ${shelfRowLabel(p['shelf_row'])}',
       if (p['is_focus_brand'] == true) 'merek kamu',
     ];
     String priceText() {
@@ -491,7 +491,7 @@ class _ProductTile extends StatelessWidget {
               decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(99)),
-              child: Text((status ?? '?').toUpperCase(),
+              child: Text(stockStatusLabel(status),
                   style: TextStyle(
                       color: color, fontWeight: FontWeight.w700, fontSize: 11)),
             ),
@@ -510,9 +510,33 @@ class _ProductTile extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text('${p['note']}')),
           if (p['confidence'] != null && p['confidence'] != 'high')
-            Text('${p['confidence']} keyakinan', style: t.bodySmall),
+            Text('Keyakinan AI ${confidenceLabel(p['confidence'])}', style: t.bodySmall),
         ]),
       ),
     );
   }
 }
+
+/// Label status stok dalam bahasa Indonesia (AI mengirim out/low/ok).
+String stockStatusLabel(String? status) => switch (status) {
+      'out' => 'HABIS',
+      'low' => 'SEDIKIT',
+      'ok' => 'CUKUP',
+      _ => '?',
+    };
+
+/// Posisi baris rak dari AI (top/eye/middle/bottom).
+String shelfRowLabel(dynamic row) => switch (row) {
+      'top' => 'atas',
+      'eye' => 'sejajar mata',
+      'middle' => 'tengah',
+      'bottom' => 'bawah',
+      _ => '$row',
+    };
+
+String confidenceLabel(dynamic c) => switch (c) {
+      'high' => 'tinggi',
+      'medium' => 'sedang',
+      'low' => 'rendah',
+      _ => '$c',
+    };

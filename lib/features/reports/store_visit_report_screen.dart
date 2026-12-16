@@ -16,7 +16,13 @@ import '../../core/zone_map.dart';
 ///
 /// Not run on a real device.
 class StoreVisitReportScreen extends StatefulWidget {
-  const StoreVisitReportScreen({super.key});
+  const StoreVisitReportScreen({super.key, this.todayOnly = false, this.outsideOnly = false});
+
+  /// Dibuka dari Dasbor: hanya kunjungan hari ini.
+  final bool todayOnly;
+
+  /// Dibuka dari Dasbor: hanya kunjungan di luar zona.
+  final bool outsideOnly;
 
   @override
   State<StoreVisitReportScreen> createState() => _StoreVisitReportScreenState();
@@ -26,6 +32,8 @@ class _StoreVisitReportScreenState extends State<StoreVisitReportScreen> with Sa
   List<Map<String, dynamic>> _visits = [];
   bool _loading = true;
   String? _error;
+  late bool _today = widget.todayOnly;
+  late bool _outside = widget.outsideOnly;
 
   @override
   void initState() {
@@ -39,13 +47,19 @@ class _StoreVisitReportScreenState extends State<StoreVisitReportScreen> with Sa
       _error = null;
     });
     try {
-      final rows = await supabase
+      var q = supabase
           .from('store_visits')
           .select(
             'id, visit_started_at, distance_from_store_meters, is_within_geofence, '
             'check_in_latitude, check_in_longitude, store_photo_url, '
             'profiles(full_name), stores(name, code, latitude, longitude, geofence_radius_meters)',
-          )
+          );
+      if (_today) {
+        final n = DateTime.now();
+        q = q.gte('visit_started_at', DateTime(n.year, n.month, n.day).toUtc().toIso8601String());
+      }
+      if (_outside) q = q.eq('is_within_geofence', false);
+      final rows = await q
           .order('visit_started_at', ascending: false)
           .limit(200);
       setState(() => _visits = List<Map<String, dynamic>>.from(rows));
@@ -71,14 +85,36 @@ class _StoreVisitReportScreenState extends State<StoreVisitReportScreen> with Sa
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Wrap(spacing: 8, runSpacing: 4, children: [
+                    FilterChip(
+                      label: const Text('Hari ini'),
+                      selected: _today,
+                      onSelected: (v) {
+                        _today = v;
+                        _load();
+                      },
+                    ),
+                    FilterChip(
+                      label: const Text('Di luar zona saja'),
+                      selected: _outside,
+                      onSelected: (v) {
+                        _outside = v;
+                        _load();
+                      },
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
                   if (_error != null)
                     Text(_error!,
                         style: TextStyle(
                             color: Theme.of(context).colorScheme.error)),
                   if (_visits.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 32),
-                      child: Center(child: Text('Belum ada kunjungan toko.')),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 32),
+                      child: Center(
+                          child: Text(_today || _outside
+                              ? 'Tidak ada kunjungan untuk filter ini.'
+                              : 'Belum ada kunjungan toko.')),
                     ),
                   for (final v in _visits)
                     Card(

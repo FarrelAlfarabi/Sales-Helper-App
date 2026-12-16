@@ -93,7 +93,7 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
         _Item('Laporan kunjungan', Icons.pin_drop_outlined, () => const StoreVisitReportScreen()),
       ]),
       _Group('Orang dan toko', [
-        _Item('Izin dan cuti', Icons.fact_check_outlined, () => const LeaveReviewScreen()),
+        _Item('Izin dan cuti', Icons.beach_access_outlined, () => const LeaveReviewScreen()),
         if (widget.isAdminAccount) _Item('Karyawan', Icons.group_outlined, () => const UserManagementScreen()),
         _Item('Penugasan toko', Icons.assignment_ind_outlined, () => const StoreAssignmentScreen()),
         _Item('Toko', Icons.store_mall_directory_outlined, () => const StoreManagementScreen()),
@@ -122,10 +122,10 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
         SizedBox(
           width: 224,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 24, 8, 14),
+            padding: const EdgeInsets.fromLTRB(14, 16, 8, 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                 child: Text('Zonein',
                     style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.primary)),
               ),
@@ -133,7 +133,7 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
                 child: ListView(children: [
                   for (final g in _groups) ...[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 22, 12, 6),
+                      padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
                       child: Row(children: [
                         Text(g.title.toUpperCase(),
                             style: t.labelSmall?.copyWith(
@@ -154,50 +154,68 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
                   ],
                 ]),
               ),
-              const Divider(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(widget.name, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(widget.roleLabel, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: ValueListenableBuilder<ThemeMode>(
-                  valueListenable: ThemeController.mode,
-                  builder: (context, m, _) => SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                    segments: const [
-                      ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined, size: 16), tooltip: 'Terang'),
-                      ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined, size: 16), tooltip: 'Gelap'),
-                      ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined, size: 16), tooltip: 'Ikuti perangkat'),
-                    ],
-                    selected: {m},
-                    onSelectionChanged: (s) => ThemeController.set(s.first),
-                  ),
-                ),
-              ),
-              // Satu tombol Akun menggantikan empat baris, supaya semua menu
-              // kerja muat di layar laptop tanpa harus digulir.
+              const Divider(height: 12),
+              // Satu tombol akun (nama, peran, tema, panduan, keluar) supaya
+              // semua menu kerja muat di layar laptop 768 px tanpa digulir.
               PopupMenuButton<String>(
                 tooltip: 'Akun dan bantuan',
                 onSelected: (v) => switch (v) {
                   'switch' => demoSwitchView(context),
                   'help' => showHelpSheet(context, HelpTopic.guide),
                   'password' => showChangePasswordDialog(context),
+                  'light' => ThemeController.set(ThemeMode.light),
+                  'dark' => ThemeController.set(ThemeMode.dark),
+                  'system' => ThemeController.set(ThemeMode.system),
                   _ => confirmSignOut(context),
                 },
-                itemBuilder: (_) => [
-                  if (demoViewSwitchAvailable)
-                    PopupMenuItem(value: 'switch', child: Text(demoViewSwitchLabel)),
-                  const PopupMenuItem(value: 'help', child: Text('Panduan')),
-                  const PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
-                  const PopupMenuItem(value: 'logout', child: Text('Keluar')),
-                ],
-                child: const IgnorePointer(
-                  child: _NavTile(label: 'Akun dan bantuan', icon: Icons.manage_accounts_outlined, selected: false, onTap: _noop),
+                itemBuilder: (_) {
+                  final m = ThemeController.mode.value;
+                  PopupMenuItem<String> theme(String v, ThemeMode tm, String label, IconData ic) => PopupMenuItem(
+                        value: v,
+                        child: Row(children: [
+                          Icon(ic, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(label)),
+                          if (m == tm) const Icon(Icons.check, size: 18),
+                        ]),
+                      );
+                  return [
+                    if (demoViewSwitchAvailable)
+                      PopupMenuItem(value: 'switch', child: Text(demoViewSwitchLabel)),
+                    const PopupMenuItem(value: 'help', child: Text('Panduan')),
+                    const PopupMenuItem(value: 'password', child: Text('Ganti kata sandi')),
+                    const PopupMenuDivider(),
+                    theme('light', ThemeMode.light, 'Tampilan terang', Icons.light_mode_outlined),
+                    theme('dark', ThemeMode.dark, 'Tampilan gelap', Icons.dark_mode_outlined),
+                    theme('system', ThemeMode.system, 'Ikuti perangkat', Icons.brightness_auto_outlined),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(value: 'logout', child: Text('Keluar')),
+                  ];
+                },
+                child: Semantics(
+                  button: true,
+                  label: 'Akun dan bantuan',
+                  excludeSemantics: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+                    child: Row(children: [
+                      Icon(Icons.account_circle_outlined, size: 22, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(widget.name,
+                              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                          Text('${widget.roleLabel} · Menu akun',
+                              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                        ]),
+                      ),
+                      Icon(Icons.unfold_more, size: 18, color: cs.onSurfaceVariant),
+                    ]),
+                  ),
                 ),
               ),
             ]),
@@ -225,7 +243,6 @@ class _DesktopShellState extends State<DesktopShell> with SafeSetState<DesktopSh
   }
 }
 
-void _noop() {}
 
 class _NavTile extends StatelessWidget {
   const _NavTile({required this.label, required this.icon, required this.selected, required this.onTap});
@@ -245,7 +262,7 @@ class _NavTile extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 1),
       child: Material(
         color: selected ? fill : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
@@ -256,7 +273,7 @@ class _NavTile extends StatelessWidget {
           hoverColor: cs.primary.withValues(alpha: dark ? 0.12 : 0.08),
           child: Stack(children: [
             Container(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 38),
               padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
               alignment: Alignment.centerLeft,
               child: Row(children: [
